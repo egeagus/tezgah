@@ -102,3 +102,12 @@ stateDiagram-v2
 
 ---
 
+## The guard docs
+
+| Doc | What's inside |
+| --- | --- |
+| [Architecture](docs/architecture.md) | Why the guards exist before the code, the fail closed rule, and the shared scan surface. |
+| [Guards](docs/guards.md) | What each of the three jobs fails the build on, and how no-custody resolves its receipt. |
+
+---
+

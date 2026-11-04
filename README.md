@@ -111,3 +111,19 @@ stateDiagram-v2
 
 ---
 
+## Custody, enforced by three named CI jobs
+
+Tezgah receives USDC into the **merchant's own wallet** and pulls only within a buyer-granted SEP-41 allowance. It never holds, receives or transmits a merchant key or a buyer key.
+
+| Job | What it does |
+|---|---|
+| `no-server-side-signing` | Token-based scan (not line-based), so a line calling `Keypair.fromSecret` and `signTransaction(` still fails. Only the exact sanctioned wallet-kit delegation is excluded. |
+| `no-custody` | **Runs the test rather than looking for its filename.** Fails red if the runner exits non-zero, or if the test finishes green without reporting a transaction hash and non-zero counts, so an empty file named `no-custody.test.ts` fails instead of passing. **And the receipt is not taken on the test's word:** the hash is resolved against Horizon and anything but HTTP 200 fails the build. |
+| `no-signing-in-published-artifact` | Runs `npm pack`, unpacks the tarball, and scans **what would actually be published**, once per package, because pointing it at the repo root would leave two of the three unscanned. |
+
+**Enforcement is the default, not an opt-in.** `TEZGAH_BUILD_STARTED` defaults to **on**; the pre-build skip has to be requested explicitly with `=0`. A CI job that forgets the variable now **fails the build instead of silently disarming every guard**, which is the fail-open shape these scripts exist to close.
+
+**The gate is the *source* file count, not the scanned count.** `.json` is on the scan list and every npm tarball carries a `package.json`, so a non-zero *scanned* count was true by construction and proved nothing.
+
+---
+

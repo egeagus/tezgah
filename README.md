@@ -127,3 +127,25 @@ Tezgah receives USDC into the **merchant's own wallet** and pulls only within a 
 
 ---
 
+## What this proves, and what it doesn't
+
+| | Status |
+|---|---|
+| Per-order reconciliation against an exact amount | **real**, on testnet, four classifications each with a tx hash |
+| The full dunning lifecycle on chain | **real**, with landed and reverted transactions for each transition |
+| The classification labels | **not on the explorer.** All four counter payments are *successful USDC payments* there: the label is computed in the client and is proven on screen in the walkthrough, not by the ledger |
+| Mainnet | **nothing here runs on it.** This does not claim the code survives mainnet conditions |
+| Users | **zero at ship.** Not a product in use |
+
+### How the FAILED transactions come to exist at all
+
+On the normal submission path Soroban tooling surfaces a revert during `simulateTransaction` and the transaction is **never submitted**: no ledger entry, no hash, nothing for a reviewer to open. The evidence harness therefore **deliberately bypasses preflight and submits anyway**, so a genuine failed entry lands in a ledger, given with its sequence and result code.
+
+---
+
+## Brutal honesty
+
+- The counter mode is, at its core, **a SEP-7 QR builder plus Horizon/RPC polling that reconciles an exact amount. A few hundred lines.** Its value is that no client-side, non-custodial, order-reconciling library exists for Turkish esnaf today. The packaging and the reliability edges are the product, not novel cryptography.
+- The subscription contract is roughly **150 to 200 lines**. The hardest part in Stripe terms, the retry schedule's business logic and customer notifications, partly lives off-chain in the merchant's worker. The contract holds the tamper-proof *state*.
+- **The two modes share vocabulary, not code.** Earlier drafts justified funding two products in one grant by calling `@tezgah/core` a "shared core" that both consume. That is not what will be true, and no acceptance test could make it true: **D3 is a Rust contract and cannot import a TypeScript package.** The claim of a code dependency is **withdrawn rather than propped up with an invented import.**
+

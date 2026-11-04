@@ -38,3 +38,13 @@ The *failure* half is not solved at all. Every real subscription runs on **dunni
 
 ---
 
+## What ships
+
+| Package | What it is |
+|---|---|
+| **`@tezgah/core`** | The client-side status engine: `WAITING → RECEIVED → CONFIRMED \| UNDERPAID \| OVERPAID \| WRONG_ASSET \| EXPIRED`, reconciled against an exact expected amount, asset pinned strictly to Circle USDC by issuer. No key ever enters the library. |
+| **`@tezgah/pos`** | A tablet PWA plus a SEP-7 `web+stellar:pay` request builder. **A static file the merchant can self-host, or open from disk.** |
+| **`@tezgah/subscription`** | One Soroban contract holding the failure lifecycle: `Active`, `PastDue`, `Canceled`, a derived `Expired`, an on-chain `next_retry_at` backoff gate, and an `is_entitled` view for the grace window. |
+
+---
+

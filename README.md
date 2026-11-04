@@ -75,3 +75,30 @@ No draft SEP was produced from it, and **no SEP covering merchant checkout, per-
 
 ---
 
+## The dunning lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active: approve: one total cap, one expiry
+    Active --> Active: charge succeeds, period advances
+    Active --> PastDue: insufficient balance, a LANDED tx
+    PastDue --> Active: retry succeeds, counter cleared
+    PastDue --> PastDue: charge before next_retry_at REVERTS
+    PastDue --> Expired: grace window elapsed
+    Expired --> Canceled: next charge, or a permissionless sweep(id)
+    Canceled --> [*]
+    note right of Expired
+        Derived read, not a stored state.
+        Entitlement has lapsed, the
+        ledger has not yet been told.
+    end note
+```
+
+**The contract never self-triggers anything.** Soroban contracts are passive, and this document does not claim otherwise. `charge(id)` is always called by the merchant's own worker, signing with the merchant's own key, outside the toolkit. Auto-cancel is evaluated **lazily** inside the next `charge`, or forced by an explicit **`sweep(id)`**, which is permissionless, takes no funds, and can be called by anyone, including the reviewer verifying this.
+
+**`Expired` is a derived read, not a stored state.** Stored states are `Active`, `PastDue`, `Canceled`. `status(id)` reports `Expired` when the stored state is `PastDue` and the grace window has elapsed but **no transaction has yet landed to write `Canceled`**, entitlement has lapsed; the ledger has not yet been told.
+
+**The buyer's protection is exactly two things, and we claim no third:** a total ceiling the merchant cannot exceed, and an expiry after which every `charge` reverts. The per-period discipline is the *contract's* rule, not the token's.
+
+---
+

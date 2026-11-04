@@ -65,3 +65,13 @@ The *failure* half is not solved at all. Every real subscription runs on **dunni
 
 ---
 
+## The gap, turned into a checkable fact
+
+`stellar-protocol` issue **#1089, "Checkout with Stellar"**, was opened **2021-11-19** and closed **2022-06-29**, still carrying its `needs draft` label.
+
+No draft SEP was produced from it, and **no SEP covering merchant checkout, per-order payment status, or reconciliation exists in the ecosystem set today.** Its scope was also anchor-mediated, not per-order status.
+
+*The gap this fills is one the standards process opened, labelled, and closed without filling.*
+
+---
+

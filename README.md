@@ -48,3 +48,20 @@ The *failure* half is not solved at all. Every real subscription runs on **dunni
 
 ---
 
+## What we don't build
+
+| Concern | What we use | Lines we write |
+|---|---|---|
+| Transaction building, Horizon/RPC | `@stellar/stellar-sdk` | none |
+| Contract runtime | `soroban-sdk` crate | none |
+| Token interface | SEP-41 allowance, unchanged | none |
+| Payment request format | SEP-7 `web+stellar:pay` | none |
+
+**QR at the counter on Stellar is not new**: the Beans merchant SDK already ships in-person QR point-of-sale, and we say so rather than let a reviewer find it. Our slice is thinner than a casual read suggests: **client-side, backend-free, per-order reconciliation of an exact expected amount.**
+
+*Why integrating with Beans is not the fix for esnaf:* it is a thin client over a hosted API and webhook callbacks, it requires an API key, depends on that backend staying up and staying willing, and is not self-hostable. **A shopkeeper who accepts USDC specifically to avoid depending on an intermediary cannot solve that by adopting a different intermediary.** So `@tezgah/core` ships as an extractable, backend-free layer anyone can reuse. **Beans integrators included.**
+
+*One correction we make against ourselves:* **StellarTools** is the closest thing to *both* Tezgah modes at once, and it is **MIT-licensed**, so the "you cannot self-host it" argument does **not** apply to it, and we do not make it. What is left is narrower and is what we claim: architecturally it is a Next.js + PostgreSQL server with a dashboard, which is the thing an esnaf is trying not to operate; functionally its published feature list names no past-due state, no grace window, no retry backoff and no failed-payment lifecycle.
+
+---
+

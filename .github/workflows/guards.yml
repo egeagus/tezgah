@@ -1,0 +1,99 @@
+# Tezgah: the three named custody guards.
+#
+# WHY THIS FILE EXISTS. The guard scripts were rewritten to fail red rather than
+# green, and then nothing in the repository ever ran them: there was no workflow
+# at all, and the enforcement flag defaulted to "off", so the strongest check of
+# the three, the no-custody integration test, was skipped on every run by
+# default. That is the same fail-open shape the scripts were written to close,
+# moved one level up. This file is the other half of the fix.
+#
+# TEZGAH_BUILD_STARTED is set to "1" below even though the scripts now DEFAULT to
+# enforcing (scripts/scan-extensions.sh: `${TEZGAH_BUILD_STARTED:-1}`). It is
+# written out on purpose: the value CI runs under should be legible in the
+# workflow, and disarming the guards should require a visible edit to this file
+# rather than the silent absence of a variable.
+#
+# THE SCAFFOLD STATE IS RED, DELIBERATELY. No source tree, no lockfile and no
+# packages exist at submission, so these jobs fail until Week 1 lands them. The
+# guards are supposed to fail when there is nothing to guard; the alternative is
+# a green tick that means nothing. Setting TEZGAH_BUILD_STARTED to "0" is the
+# only way to get the pre-build SKIP back, and it is not used here.
+#
+# The three job names are stable so a reviewer can find them by name in a run:
+# no-server-side-signing, no-custody, and
+# no-signing-in-published-artifact.
+#
+# The scripts are invoked through `bash` rather than executed directly, because
+# two of the four files are mode 644 in the repository.
+
+name: guards
+
+on:
+  push:
+  pull_request:
+
+env:
+  TEZGAH_BUILD_STARTED: "1"
+
+jobs:
+  no-server-side-signing:
+    name: no-server-side-signing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # `packages` is the Week 1 source layout. It has to be kept in step with
+      # the repository: pointing this at a directory the code does not live in
+      # now fails the job with a named reason instead of passing it, which is
+      # the whole point of the source-file count.
+      - name: Scan the toolkit source for signing calls and key material
+        run: bash scripts/no-server-side-signing.sh packages
+
+  no-custody:
+    name: no-custody
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      # The strong form of this guard RUNS the no-custody integration test, so
+      # the runner needs the toolkit's dependencies installed. Both steps below
+      # are red until Week 1 lands a package.json and a lockfile.
+      - name: Install dependencies
+        run: npm ci
+      # Second argument is the test-directory root; the script defaults to
+      # ./src ./test ./tests, which do not exist in a packages/* layout.
+      #
+      # This job reaches the public testnet: the guard resolves the transaction
+      # hash in the test's receipt against horizon-testnet.stellar.org and fails
+      # on anything but HTTP 200, so a receipt naming a transaction that does not
+      # exist cannot pass. Network egress is required, and a runner that cannot
+      # reach Horizon fails this job rather than skipping the check.
+      - name: Run the no-custody guard (static smell check + integration test)
+        run: bash scripts/no-custody.sh packages packages
+
+  no-signing-in-published-artifact:
+    name: no-signing-in-published-artifact
+    runs-on: ubuntu-latest
+    # ONE PACKAGE PER RUN. The script takes a single package directory, and the
+    # three packages are published, so the job is run three times rather than
+    # once at the repository root. A single root run would scan the root
+    # manifest and leave two of the three packages unscanned.
+    # fail-fast is off so one failing package does not hide the verdict on the
+    # other two.
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - packages/core
+          - packages/pos
+          - packages/subscription
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm ci
+      - name: Pack ${{ matrix.package }} and scan what would actually be published
+        run: bash scripts/no-signing-in-published-artifact.sh ${{ matrix.package }}

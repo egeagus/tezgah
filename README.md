@@ -149,3 +149,10 @@ On the normal submission path Soroban tooling surfaces a revert during `simulate
 - The subscription contract is roughly **150 to 200 lines**. The hardest part in Stripe terms, the retry schedule's business logic and customer notifications, partly lives off-chain in the merchant's worker. The contract holds the tamper-proof *state*.
 - **The two modes share vocabulary, not code.** Earlier drafts justified funding two products in one grant by calling `@tezgah/core` a "shared core" that both consume. That is not what will be true, and no acceptance test could make it true: **D3 is a Rust contract and cannot import a TypeScript package.** The claim of a code dependency is **withdrawn rather than propped up with an invented import.**
 
+## Status
+
+Testnet at every phase. **`REFUNDED` is deliberately not in the shipped state set**: a merchant refunds manually; automating it is a second signing path and would widen the custody surface this is built to keep narrow.
+
+## License
+
+[MIT](LICENSE).

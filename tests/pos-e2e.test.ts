@@ -39,6 +39,9 @@ const accounts = JSON.parse(await readFile(join(ROOT, 'evidence/accounts.json'),
   evidence: { merchant: string };
   ci: { merchant: string };
 };
+// The app's default merchant: the live demo is built with the evidence merchant (D-12), the local
+// build below with the CI merchant.
+const MERCHANT = process.env.POS_URL ? accounts.evidence.merchant : accounts.ci.merchant;
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -193,7 +196,7 @@ describe('pos-e2e', () => {
       await page.getByRole('button', { name: 'Ayarlar' }).click();
       const merchant = page.locator('input[name="merchant"]');
       // The build's default merchant is filled in.
-      expect(await merchant.inputValue()).toBe(accounts.ci.merchant);
+      expect(await merchant.inputValue()).toBe(MERCHANT);
 
       await merchant.fill('GABC');
       await page.getByRole('button', { name: 'Kaydet' }).click();
@@ -221,7 +224,7 @@ describe('pos-e2e', () => {
       const uri = (await canvas.getAttribute('data-uri'))!;
       const orderId = BigInt((await page.locator('[data-order-id]').textContent())!);
       const request = parsePay(uri);
-      expect(request.destination).toBe(muxedAddress(accounts.ci.merchant, orderId));
+      expect(request.destination).toBe(muxedAddress(MERCHANT, orderId));
       expect(request.amount).toBe('12.5');
       expect(request.assetCode).toBe('USDC');
       expect(request.assetIssuer).toBe(USDC_ISSUER);
@@ -249,7 +252,7 @@ describe('pos-e2e', () => {
     try {
       const canvas = await createOrderFor(page, ['2'], 'Create QR');
       const orderId = (await page.locator('[data-order-id]').textContent())!;
-      expect(parsePay((await canvas.getAttribute('data-uri'))!).destination).toBe(muxedAddress(accounts.ci.merchant, BigInt(orderId)));
+      expect(parsePay((await canvas.getAttribute('data-uri'))!).destination).toBe(muxedAddress(MERCHANT, BigInt(orderId)));
 
       // The same order is redrawn as the plain address plus a memo carrying the order id.
       await page.getByRole('button', { name: 'Wallet rejects the address? Use memo instead' }).click();
@@ -257,7 +260,7 @@ describe('pos-e2e', () => {
       await memoCanvas.waitFor();
       const uri = (await memoCanvas.getAttribute('data-uri'))!;
       const request = parsePay(uri);
-      expect(request.destination).toBe(accounts.ci.merchant);
+      expect(request.destination).toBe(MERCHANT);
       expect(request.memo).toBe(orderId);
       expect(request.memoType as string).toBe('MEMO_TEXT');
       expect(request.amount).toBe('2');
@@ -272,7 +275,7 @@ describe('pos-e2e', () => {
       expect(await page.locator('input[name="memoMode"]').isChecked()).toBe(true);
       await page.getByRole('button', { name: 'Register' }).click();
       const next = parsePay((await (await createOrderFor(page, ['3'], 'Create QR')).getAttribute('data-uri'))!);
-      expect(next.destination).toBe(accounts.ci.merchant);
+      expect(next.destination).toBe(MERCHANT);
       expect(next.memoType as string).toBe('MEMO_TEXT');
       expect(next.memo).toBe((await page.locator('[data-order-id]').textContent())!);
     } finally {
@@ -339,7 +342,7 @@ describe('pos-e2e', () => {
       const canvas = await createOrderFor(page, ['decimal', '1'], 'QR oluştur');
       const uri = (await canvas.getAttribute('data-uri'))!;
       const request = parsePay(uri);
-      expect(request.destination).toBe(accounts.ci.merchant);
+      expect(request.destination).toBe(MERCHANT);
       expect(request.memoType as string).toBe('MEMO_TEXT');
       expect(request.memo).toBe(await page.locator('[data-order-id]').textContent());
 
@@ -408,7 +411,7 @@ describe('pos-e2e', () => {
     const now = Math.floor(Date.now() / 1000);
     const seeded = {
       id: randomOrderId(),
-      merchant: accounts.ci.merchant,
+      merchant: MERCHANT,
       amount: 10_000_000n,
       mode: 'muxed',
       createdLedger: root.latestLedger - 20,
@@ -423,7 +426,7 @@ describe('pos-e2e', () => {
     try {
       await page.evaluate(
         ([key, value]) => localStorage.setItem(key, value),
-        [`tezgah.orders.${accounts.ci.merchant}`, JSON.stringify([serializeOrder(seeded)])] as const,
+        [`tezgah.orders.${MERCHANT}`, JSON.stringify([serializeOrder(seeded)])] as const,
       );
       await page.reload();
       expect(await page.locator('[data-order-id]').textContent()).toBe(seeded.id.toString());

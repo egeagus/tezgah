@@ -10,6 +10,7 @@
 
 import {
   Account,
+  AccountRequiresMemoError,
   Address,
   Asset,
   BASE_FEE,
@@ -101,27 +102,64 @@ export interface Submitted {
   ledger: number;
 }
 
+// The per-operation fee bid: the 90th percentile of the fees Horizon saw charged recently, and at
+// least 1000 stroops, so a busy testnet does not leave the transaction waiting out its time bound.
+async function classicFee(): Promise<string> {
+  const res = await fetch(`${HORIZON_URL}/fee_stats`);
+  if (!res.ok) throw new Error(`fee_stats: HTTP ${res.status}`);
+  const body = (await res.json()) as { fee_charged: { p90: string } };
+  return String(Math.max(Number(body.fee_charged.p90), 1000));
+}
+
+// The hash's result on Horizon: { hash, ledger } if it landed successfully, null if Horizon does not
+// know it. A landed failure throws.
+async function landedClassic(hash: string): Promise<Submitted | null> {
+  const res = await fetch(`${HORIZON_URL}/transactions/${hash}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`transactions/${hash}: HTTP ${res.status}`);
+  const tx = (await res.json()) as { successful: boolean; ledger: number };
+  if (!tx.successful) throw new Error(`transaction ${hash} landed and failed`);
+  return { hash, ledger: tx.ledger };
+}
+
 // Builds, signs with `signer` (also the source account) and submits a classic transaction to Horizon.
-// A rejected transaction throws with Horizon's result codes, which say why.
+// A rejected transaction throws with Horizon's result codes, which say why. Horizon's 504
+// "Transaction Submission Timeout" and a dropped connection do not mean the transaction failed: the
+// same signed envelope (same hash) is sent again, up to 3 times, and before each resend Horizon is
+// asked whether that hash has already landed.
 export async function submitClassic(
   signer: Keypair,
   operations: xdr.Operation[],
   memo?: Memo,
 ): Promise<Submitted> {
   const source = await horizon.loadAccount(signer.publicKey());
-  const builder = new TransactionBuilder(source, { fee: '1000', networkPassphrase: NETWORK_PASSPHRASE });
+  const builder = new TransactionBuilder(source, { fee: await classicFee(), networkPassphrase: NETWORK_PASSPHRASE });
   for (const op of operations) builder.addOperation(op);
   if (memo) builder.addMemo(memo);
   const tx = builder.setTimeout(60).build();
   tx.sign(signer);
-  try {
-    const res = await horizon.submitTransaction(tx);
-    return { hash: res.hash, ledger: res.ledger };
-  } catch (e) {
-    const codes = (e as { response?: { data?: { extras?: { result_codes?: unknown } } } }).response?.data?.extras
-      ?.result_codes;
-    if (codes) throw new Error(`transaction ${Buffer.from(tx.hash()).toString('hex')} rejected: ${JSON.stringify(codes)}`);
-    throw e;
+  const hash = Buffer.from(tx.hash()).toString('hex');
+  for (let attempt = 0; ; attempt++) {
+    if (attempt > 0) {
+      const landed = await landedClassic(hash);
+      if (landed) return landed;
+    }
+    try {
+      const res = await horizon.submitTransaction(tx);
+      return { hash: res.hash, ledger: res.ledger };
+    } catch (e) {
+      const response = (e as { response?: { status?: number; data?: { extras?: { result_codes?: unknown } } } }).response;
+      const codes = response?.data?.extras?.result_codes;
+      if (codes) {
+        // A resend can lose the race against its own first submission landing (tx_bad_seq).
+        const landed = attempt > 0 ? await landedClassic(hash) : null;
+        if (landed) return landed;
+        throw new Error(`transaction ${hash} rejected: ${JSON.stringify(codes)}`);
+      }
+      const retriable = response?.status === 504 || (response === undefined && !(e instanceof AccountRequiresMemoError));
+      if (!retriable || attempt >= 3) throw e;
+      await sleep(5_000);
+    }
   }
 }
 

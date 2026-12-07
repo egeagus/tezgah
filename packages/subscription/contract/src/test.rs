@@ -345,6 +345,8 @@ fn unknown_id_is_not_found() {
     c.subscribe(&f.subscriber);
     assert_eq!(c.try_get(&999), Err(Ok(SubscriptionError::NotFound)));
     assert_eq!(c.try_charge(&999), Err(Ok(SubscriptionError::NotFound)));
+    assert_eq!(c.try_sweep(&999), Err(Ok(SubscriptionError::NotFound)));
+    assert_eq!(c.try_cancel(&999), Err(Ok(SubscriptionError::NotFound)));
     assert_eq!(c.try_status(&999), Err(Ok(SubscriptionError::NotFound)));
     assert_eq!(
         c.try_is_entitled(&999),
@@ -1299,4 +1301,690 @@ fn non_contract_host_error_is_stored_as_transfer_failed_without_token_error() {
         (s.state, s.reason, s.failures),
         (State::PastDue, Some(Reason::TransferFailed), 1)
     );
+}
+
+// ---- entitlement, derived state, sweep and cancel ----
+
+/// `setup()` with a non-default plan: the same token, merchant and subscriber, another instance.
+fn setup_plan(interval: u64, delays: &[u64], grace: u64) -> Fx {
+    let f = setup();
+    let contract = f.env.register(
+        SubscriptionContract,
+        (
+            f.merchant.clone(),
+            f.sac.clone(),
+            AMOUNT,
+            interval,
+            Vec::from_slice(&f.env, delays),
+            grace,
+        ),
+    );
+    Fx { contract, ..f }
+}
+
+fn canceled(id: u64, reason: Reason, failures: u32) -> Canceled {
+    Canceled {
+        id,
+        state: State::Canceled,
+        reason: Some(reason),
+        failures,
+        next_retry_at: None,
+    }
+}
+
+const DAY: u64 = 86_400;
+
+#[test]
+fn late_retry_starts_new_period_no_backcharge() {
+    let f = setup();
+    let c = f.client();
+    let t = f.token();
+    let id = f.subscribed(1, 12);
+    let t0 = f.now();
+    c.charge(&id); // the only funded period, t0 .. t0+I
+    advance(&f.env, INTERVAL);
+    c.charge(&id); // failure 1 at t0+I, retry at t0+2I
+    advance(&f.env, INTERVAL);
+    c.charge(&id); // failure 2 at t0+2I, retry at t0+4I
+    let s = c.get(&id);
+    assert_eq!(
+        (s.state, s.failures, s.next_charge_at),
+        (State::PastDue, 2, Some(t0 + 4 * INTERVAL))
+    );
+    assert!(!c.is_entitled(&id)); // grace ended at t0+2I
+
+    f.sac_admin().mint(&f.subscriber, &(5 * AMOUNT)); // the balance is refilled
+    advance(&f.env, 2 * INTERVAL);
+    assert_eq!(f.now(), t0 + 4 * INTERVAL);
+    c.charge(&id);
+    assert_eq!(
+        f.our_events(),
+        std::vec![charged(id, t0 + 4 * INTERVAL).to_xdr(&f.env, &f.contract)]
+    );
+
+    // t0+I .. t0+4I had no service and is never charged: the merchant got exactly 2A, and the new
+    // period starts when the retry lands, not at the old paid_until.
+    let s = c.get(&id);
+    std::println!("after the late retry -> {s:?}");
+    assert_eq!(t.balance(&f.merchant), 2 * AMOUNT);
+    assert_eq!(t.balance(&f.subscriber), 4 * AMOUNT);
+    assert_eq!(
+        s,
+        Subscription {
+            subscriber: f.subscriber.clone(),
+            state: State::Active,
+            failures: 0,
+            reason: None,
+            paid_until: Some(t0 + 5 * INTERVAL),
+            next_charge_at: Some(t0 + 5 * INTERVAL),
+        }
+    );
+    assert!(c.is_entitled(&id));
+    // And the next charge waits for that new period to end.
+    assert_eq!(c.try_charge(&id), Err(Ok(SubscriptionError::TooEarly)));
+    assert_eq!(t.balance(&f.merchant), 2 * AMOUNT);
+}
+
+/// The SOW's "is_entitled grace-window test".
+#[test]
+fn is_entitled_true_in_grace_false_from_grace_end() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(1, 12);
+    let t0 = f.now();
+    c.charge(&id);
+    assert!(c.is_entitled(&id));
+    let paid_until = c.get(&id).paid_until.unwrap();
+    assert_eq!(paid_until, t0 + INTERVAL);
+
+    advance(&f.env, INTERVAL);
+    c.charge(&id); // fails: PastDue, inside grace
+    assert_eq!(c.status(&id), Status::PastDue);
+    assert!(c.is_entitled(&id));
+
+    advance(&f.env, paid_until + GRACE - 1 - f.now());
+    std::println!(
+        "paid_until + grace - 1 = {} -> is_entitled {}",
+        f.now(),
+        c.is_entitled(&id)
+    );
+    assert!(c.is_entitled(&id));
+    assert_eq!(c.status(&id), Status::PastDue);
+
+    advance(&f.env, 1);
+    std::println!(
+        "paid_until + grace     = {} -> is_entitled {}",
+        f.now(),
+        c.is_entitled(&id)
+    );
+    assert_eq!(f.now(), paid_until + GRACE);
+    assert!(!c.is_entitled(&id));
+    advance(&f.env, 1);
+    assert!(!c.is_entitled(&id));
+    assert_eq!(c.get(&id).state, State::PastDue);
+
+    // A successful retry restores it.
+    f.sac_admin().mint(&f.subscriber, &AMOUNT);
+    c.charge(&id);
+    assert_eq!(c.status(&id), Status::Active);
+    assert!(c.is_entitled(&id));
+
+    // Cancel ends it at once, inside the paid period.
+    c.cancel(&id);
+    assert!(f.now() < c.get(&id).paid_until.unwrap());
+    assert!(!c.is_entitled(&id));
+}
+
+#[test]
+fn monthly_plan_with_1_3_7_day_retries_and_3_day_grace() {
+    let f = setup_plan(30 * DAY, &[DAY, 2 * DAY, 4 * DAY], 3 * DAY);
+    let c = f.client();
+    assert_eq!(
+        c.plan().retry_delays,
+        vec![&f.env, 86_400u64, 172_800, 345_600]
+    );
+    let id = f.subscribed(1, 12);
+    let t0 = f.now();
+    c.charge(&id);
+    let paid_until = t0 + 30 * DAY;
+    assert_eq!(c.get(&id).paid_until, Some(paid_until));
+
+    // Real failed charges, each at the stored next retry time.
+    advance(&f.env, 30 * DAY);
+    let t1 = f.now();
+    c.charge(&id);
+    assert_eq!(
+        f.our_events(),
+        std::vec![
+            charge_failed(id, Reason::InsufficientBalance, 1, Some(t1 + DAY), None)
+                .to_xdr(&f.env, &f.contract)
+        ]
+    );
+    assert_eq!(c.get(&id).next_charge_at, Some(t1 + DAY));
+    assert!(c.is_entitled(&id));
+    assert_eq!(f.token().balance(&f.subscriber), 0); // the token is live: a genuine shortfall
+
+    advance(&f.env, c.get(&id).next_charge_at.unwrap() - f.now());
+    let t2 = f.now();
+    c.charge(&id);
+    assert_eq!(
+        f.our_events(),
+        std::vec![
+            charge_failed(id, Reason::InsufficientBalance, 2, Some(t2 + 2 * DAY), None)
+                .to_xdr(&f.env, &f.contract)
+        ]
+    );
+    assert_eq!(c.get(&id).next_charge_at, Some(t2 + 2 * DAY));
+
+    // Grace is 3 days from the end of the paid period, independent of the retries.
+    advance(&f.env, paid_until + 3 * DAY - 1 - f.now());
+    assert!(c.is_entitled(&id));
+    advance(&f.env, 1);
+    assert_eq!(f.now(), paid_until + 3 * DAY);
+    assert!(!c.is_entitled(&id));
+
+    let t3 = f.now();
+    assert_eq!(c.get(&id).next_charge_at, Some(t3));
+    c.charge(&id);
+    assert_eq!(
+        f.our_events(),
+        std::vec![
+            charge_failed(id, Reason::InsufficientBalance, 3, Some(t3 + 4 * DAY), None)
+                .to_xdr(&f.env, &f.contract)
+        ]
+    );
+    assert_eq!(c.get(&id).next_charge_at, Some(t3 + 4 * DAY));
+
+    advance(&f.env, c.get(&id).next_charge_at.unwrap() - f.now());
+    let t4 = f.now();
+    c.charge(&id);
+    assert_eq!(
+        f.our_events(),
+        std::vec![
+            charge_failed(id, Reason::InsufficientBalance, 4, None, None)
+                .to_xdr(&f.env, &f.contract)
+        ]
+    );
+    assert_eq!(c.get(&id).next_charge_at, None);
+
+    // The retries landed 1, 3 and 7 days after the first failure.
+    assert_eq!((t2 - t1, t3 - t1, t4 - t1), (DAY, 3 * DAY, 7 * DAY));
+    assert_eq!(c.status(&id), Status::Expired);
+    assert_eq!(c.get(&id).state, State::PastDue);
+}
+
+#[test]
+fn failed_first_charge_gives_no_grace() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(0, 3);
+    c.charge(&id);
+    let s = c.get(&id);
+    assert_eq!((s.state, s.paid_until), (State::PastDue, None));
+    assert!(!c.is_entitled(&id));
+    advance(&f.env, 1);
+    assert!(!c.is_entitled(&id));
+    assert_eq!(c.status(&id), Status::PastDue);
+}
+
+#[test]
+fn active_past_paid_period_without_charge_loses_entitlement_after_grace() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(3, 3);
+    c.charge(&id);
+    let paid_until = c.get(&id).paid_until.unwrap();
+
+    // Nobody calls charge.
+    advance(&f.env, paid_until + GRACE - 1 - f.now());
+    assert!(c.is_entitled(&id));
+    advance(&f.env, 1);
+    assert!(!c.is_entitled(&id));
+    assert_eq!(c.status(&id), Status::Active);
+    assert_eq!(c.get(&id).state, State::Active);
+}
+
+#[test]
+fn expired_is_derived_not_stored() {
+    let f = setup();
+    let c = f.client();
+    let id = exhaust_retries(&f);
+    let s = c.get(&id);
+    assert_eq!(
+        (s.state, s.failures, s.next_charge_at),
+        (State::PastDue, 4, None)
+    );
+    assert_eq!(c.status(&id), Status::Expired);
+    assert!(!c.is_entitled(&id));
+    advance(&f.env, 10 * INTERVAL);
+    assert_eq!(c.status(&id), Status::Expired);
+    assert_eq!(c.get(&id), s);
+}
+
+#[test]
+fn retries_exhausted_inside_grace_is_not_expired_yet() {
+    // One retry, 300 s after the first failure; grace 3000 s outlasts it.
+    let f = setup_plan(INTERVAL, &[300], 3000);
+    let c = f.client();
+    let id = f.subscribed(1, 3);
+    let t0 = f.now();
+    c.charge(&id);
+    advance(&f.env, INTERVAL);
+    c.charge(&id); // failure 1
+    advance(&f.env, 300);
+    c.charge(&id); // failure 2: the retries are exhausted
+    let s = c.get(&id);
+    assert_eq!(
+        (s.state, s.failures, s.next_charge_at),
+        (State::PastDue, 2, None)
+    );
+    let grace_end = t0 + INTERVAL + 3000;
+
+    for at in [f.now(), grace_end - 1] {
+        advance(&f.env, at - f.now());
+        assert_eq!(c.status(&id), Status::PastDue);
+        assert!(c.is_entitled(&id));
+        assert_eq!(c.try_sweep(&id), Err(Ok(SubscriptionError::TooEarly)));
+        assert_eq!(c.try_charge(&id), Err(Ok(SubscriptionError::TooEarly)));
+        assert_eq!(c.get(&id), s);
+    }
+
+    advance(&f.env, 1);
+    assert_eq!(c.status(&id), Status::Expired);
+    assert!(!c.is_entitled(&id));
+    assert_eq!(c.try_sweep(&id), Ok(Ok(())));
+    assert_eq!(
+        f.our_events(),
+        std::vec![canceled(id, Reason::InsufficientBalance, 2).to_xdr(&f.env, &f.contract)]
+    );
+    assert_eq!(c.get(&id).state, State::Canceled);
+}
+
+#[test]
+fn stored_state_stays_past_due_between_grace_end_and_last_retry() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(1, 3);
+    let t0 = f.now();
+    c.charge(&id);
+    let grace_end = t0 + INTERVAL + GRACE;
+    let check = |when: &str| {
+        assert!(f.now() >= grace_end, "{when}");
+        assert_eq!(c.get(&id).state, State::PastDue, "{when}");
+        assert_eq!(c.status(&id), Status::PastDue, "{when}");
+        assert!(!c.is_entitled(&id), "{when}");
+    };
+
+    advance(&f.env, INTERVAL);
+    c.charge(&id); // failure 1, inside grace
+    advance(&f.env, 300);
+    assert_eq!(f.now(), grace_end);
+    check("at grace end");
+    c.charge(&id); // failure 2
+    check("after failure 2");
+    advance(&f.env, 599);
+    check("before retry 2");
+    advance(&f.env, 1);
+    c.charge(&id); // failure 3
+    check("after failure 3");
+    advance(&f.env, 1199);
+    check("just before the last retry");
+}
+
+#[test]
+fn successful_retry_after_grace_end_returns_to_active() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(1, 3);
+    let t0 = f.now();
+    c.charge(&id);
+    advance(&f.env, INTERVAL);
+    c.charge(&id); // failure 1 at t0+I, retry due from t0+2I = grace end
+    advance(&f.env, 2 * INTERVAL);
+    assert_eq!(f.now(), t0 + 3 * INTERVAL);
+    assert!(!c.is_entitled(&id));
+    assert_eq!(c.get(&id).state, State::PastDue);
+
+    f.sac_admin().mint(&f.subscriber, &AMOUNT);
+    c.charge(&id);
+    let s = c.get(&id);
+    assert_eq!(
+        (s.state, s.failures, s.reason, s.paid_until),
+        (State::Active, 0, None, Some(t0 + 4 * INTERVAL))
+    );
+    assert!(c.is_entitled(&id));
+    assert_eq!(c.status(&id), Status::Active);
+    assert_eq!(f.token().balance(&f.merchant), 2 * AMOUNT);
+}
+
+#[test]
+fn read_functions_write_nothing() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(1, 3);
+    c.charge(&id);
+    advance(&f.env, INTERVAL);
+    c.charge(&id); // PastDue
+                   // Let the TTLs fall below the extension threshold, so any extend_ttl would show.
+    advance(&f.env, 31 * DAY);
+    let ttls = || {
+        f.env.as_contract(&f.contract, || {
+            (
+                f.env.storage().persistent().get_ttl(&DataKey::Sub(id)),
+                f.env.storage().instance().get_ttl(),
+            )
+        })
+    };
+    let (sub_ttl, instance_ttl) = ttls();
+    assert!(sub_ttl < TTL_THRESHOLD && instance_ttl < TTL_THRESHOLD);
+
+    let before = f.env.to_ledger_snapshot().ledger_entries;
+    assert!(!c.is_entitled(&id));
+    assert_eq!(c.status(&id), Status::PastDue);
+    c.get(&id);
+    c.plan();
+    assert_eq!(f.env.to_ledger_snapshot().ledger_entries, before);
+    assert_eq!(ttls(), (sub_ttl, instance_ttl));
+    assert_eq!(f.env.events().all(), std::vec![]);
+}
+
+#[test]
+fn charge_after_retries_exhausted_writes_canceled_with_last_reason() {
+    let f = setup();
+    let c = f.client();
+    let t = f.token();
+    let id = exhaust_retries(&f);
+    // Funded again: a transfer, if it were attempted, would now succeed.
+    f.sac_admin().mint(&f.subscriber, &(3 * AMOUNT));
+    advance(&f.env, 1);
+
+    assert_eq!(c.try_charge(&id), Ok(Ok(())));
+    assert_eq!(
+        f.env.events().all(),
+        std::vec![canceled(id, Reason::InsufficientBalance, 4).to_xdr(&f.env, &f.contract)]
+    );
+    let s = c.get(&id);
+    assert_eq!(
+        (s.state, s.reason, s.failures, s.next_charge_at),
+        (State::Canceled, Some(Reason::InsufficientBalance), 4, None)
+    );
+    assert_eq!(t.balance(&f.subscriber), 3 * AMOUNT);
+    assert_eq!(t.balance(&f.merchant), 0);
+    assert_eq!(c.status(&id), Status::Canceled);
+}
+
+#[test]
+fn sweep_after_retries_exhausted_writes_canceled() {
+    let f = setup();
+    let c = f.client();
+    let t = f.token();
+    let id = exhaust_retries(&f);
+    f.sac_admin().mint(&f.subscriber, &(3 * AMOUNT));
+    advance(&f.env, 1);
+
+    f.env.set_auths(&[]); // anyone, signing nothing
+    assert_eq!(c.try_sweep(&id), Ok(Ok(())));
+    assert_eq!(f.env.auths(), std::vec![]);
+    // Only our event: the token was not called to move anything.
+    assert_eq!(
+        f.env.events().all(),
+        std::vec![canceled(id, Reason::InsufficientBalance, 4).to_xdr(&f.env, &f.contract)]
+    );
+    let s = c.get(&id);
+    assert_eq!(
+        (s.state, s.reason, s.failures, s.next_charge_at),
+        (State::Canceled, Some(Reason::InsufficientBalance), 4, None)
+    );
+    assert_eq!(t.balance(&f.subscriber), 3 * AMOUNT);
+    assert_eq!(t.balance(&f.merchant), 0);
+    assert_eq!(t.allowance(&f.subscriber, &f.contract), 3 * AMOUNT);
+}
+
+#[test]
+fn sweep_while_a_retry_is_due_is_too_early() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(0, 3);
+    c.charge(&id); // failure 1, retry at +300
+    let s = c.get(&id);
+    for wait in [0, 299, 1, 1000] {
+        advance(&f.env, wait);
+        assert_eq!(c.try_sweep(&id), Err(Ok(SubscriptionError::TooEarly)));
+        assert_eq!(f.env.events().all(), std::vec![]);
+        assert_eq!(c.get(&id), s);
+        assert_eq!(c.status(&id), Status::PastDue);
+    }
+}
+
+#[test]
+fn sweep_on_active_is_too_early() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(3, 3);
+    assert_eq!(c.try_sweep(&id), Err(Ok(SubscriptionError::TooEarly)));
+    c.charge(&id);
+    let s = c.get(&id);
+    assert_eq!(c.try_sweep(&id), Err(Ok(SubscriptionError::TooEarly)));
+    // Still Active long after the paid period and grace, with no charge attempted.
+    advance(&f.env, 10 * INTERVAL);
+    assert_eq!(c.try_sweep(&id), Err(Ok(SubscriptionError::TooEarly)));
+    assert_eq!(f.env.events().all(), std::vec![]);
+    assert_eq!(c.get(&id), s);
+}
+
+#[test]
+fn cancel_requires_subscriber_signature() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(3, 3);
+    c.charge(&id);
+    let s = c.get(&id);
+
+    f.env.set_auths(&[]);
+    assert!(c.try_cancel(&id).is_err());
+    let stranger = Address::generate(&f.env);
+    let r = c
+        .mock_auths(&[MockAuth {
+            address: &stranger,
+            invoke: &MockAuthInvoke {
+                contract: &f.contract,
+                fn_name: "cancel",
+                args: (id,).into_val(&f.env),
+                sub_invokes: &[],
+            },
+        }])
+        .try_cancel(&id);
+    assert!(r.is_err(), "a stranger canceled: {r:?}");
+    assert_eq!(c.get(&id), s);
+
+    c.mock_auths(&[MockAuth {
+        address: &f.subscriber,
+        invoke: &MockAuthInvoke {
+            contract: &f.contract,
+            fn_name: "cancel",
+            args: (id,).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    }])
+    .cancel(&id);
+    assert_eq!(
+        f.env.auths(),
+        std::vec![(
+            f.subscriber.clone(),
+            AuthorizedInvocation {
+                function: AuthorizedFunction::Contract((
+                    f.contract.clone(),
+                    Symbol::new(&f.env, "cancel"),
+                    (id,).into_val(&f.env),
+                )),
+                sub_invocations: std::vec![],
+            }
+        )]
+    );
+    assert_eq!(c.get(&id).state, State::Canceled);
+}
+
+#[test]
+fn cancel_writes_canceled_by_subscriber_not_a_failure() {
+    // From Active: failures stay 0.
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(3, 3);
+    c.charge(&id);
+    let paid_until = c.get(&id).paid_until;
+    assert!(c.is_entitled(&id));
+    c.cancel(&id);
+    assert_eq!(
+        f.env.events().all(),
+        std::vec![canceled(id, Reason::BySubscriber, 0).to_xdr(&f.env, &f.contract)]
+    );
+    assert_eq!(
+        c.get(&id),
+        Subscription {
+            subscriber: f.subscriber.clone(),
+            state: State::Canceled,
+            failures: 0,
+            reason: Some(Reason::BySubscriber),
+            paid_until,
+            next_charge_at: None,
+        }
+    );
+    assert!(!c.is_entitled(&id));
+    assert_eq!(c.status(&id), Status::Canceled);
+    assert_eq!(f.token().balance(&f.merchant), AMOUNT);
+
+    // From PastDue with 2 failures: the count stays 2, the failure reason is replaced.
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(0, 3);
+    c.charge(&id);
+    advance(&f.env, 300);
+    c.charge(&id);
+    assert_eq!(c.get(&id).failures, 2);
+    c.cancel(&id);
+    assert_eq!(
+        f.env.events().all(),
+        std::vec![canceled(id, Reason::BySubscriber, 2).to_xdr(&f.env, &f.contract)]
+    );
+    let s = c.get(&id);
+    assert_eq!(
+        (s.state, s.reason, s.failures, s.next_charge_at),
+        (State::Canceled, Some(Reason::BySubscriber), 2, None)
+    );
+    assert!(!c.is_entitled(&id));
+}
+
+#[test]
+fn charge_after_canceled_is_refused() {
+    let f = setup();
+    let c = f.client();
+    let id = f.subscribed(3, 3);
+    c.charge(&id);
+    c.cancel(&id);
+    let s = c.get(&id);
+    // Also once a charge would otherwise be due again.
+    for wait in [0, INTERVAL] {
+        advance(&f.env, wait);
+        let r = c.try_charge(&id);
+        assert_eq!(r, Err(Ok(SubscriptionError::AlreadyCanceled)));
+        assert_eq!(SubscriptionError::AlreadyCanceled as u32, 3);
+        assert_eq!(f.env.events().all(), std::vec![]);
+        assert_eq!(c.get(&id), s);
+    }
+    assert_eq!(f.token().balance(&f.merchant), AMOUNT);
+}
+
+#[test]
+fn sweep_and_cancel_after_canceled_are_refused() {
+    // canceled_is_terminal: by the subscriber, and by dunning.
+    let f = setup();
+    let c = f.client();
+    let by_dunning = exhaust_retries(&f);
+    c.sweep(&by_dunning);
+    let by_subscriber = f.subscribed(3, 3);
+    c.cancel(&by_subscriber);
+
+    for id in [by_subscriber, by_dunning] {
+        let s = c.get(&id);
+        assert_eq!(s.state, State::Canceled);
+        advance(&f.env, INTERVAL);
+        assert_eq!(
+            c.try_sweep(&id),
+            Err(Ok(SubscriptionError::AlreadyCanceled))
+        );
+        assert_eq!(f.env.events().all(), std::vec![]);
+        assert_eq!(
+            c.try_cancel(&id),
+            Err(Ok(SubscriptionError::AlreadyCanceled))
+        );
+        assert_eq!(f.env.events().all(), std::vec![]);
+        assert_eq!(
+            c.try_charge(&id),
+            Err(Ok(SubscriptionError::AlreadyCanceled))
+        );
+        assert_eq!(c.get(&id), s);
+        assert_eq!(c.status(&id), Status::Canceled);
+    }
+}
+
+#[test]
+fn writes_extend_ttl() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    let f = setup();
+    let c = f.client();
+    let ttls = |id: u64| {
+        f.env.as_contract(&f.contract, || {
+            (
+                f.env.storage().persistent().get_ttl(&DataKey::Sub(id)),
+                f.env.storage().instance().get_ttl(),
+            )
+        })
+    };
+    // 31 days: below the 30-day threshold, so the next write must extend to 60 days.
+    let decay = |id: u64| {
+        advance(&f.env, 31 * DAY);
+        let (sub, instance) = ttls(id);
+        assert!(sub < TTL_THRESHOLD && instance < TTL_THRESHOLD);
+    };
+    let extended = |id: u64, after: &str| {
+        let (sub, instance) = ttls(id);
+        assert!(sub >= TTL_EXTEND_TO - 1, "{after}: entry TTL {sub}");
+        assert!(
+            instance >= TTL_EXTEND_TO - 1,
+            "{after}: instance TTL {instance}"
+        );
+    };
+
+    let id = f.subscribed(3, 3);
+    extended(id, "subscribe");
+
+    decay(id);
+    let live_until = f.env.ledger().sequence() + 100_000;
+    f.token()
+        .approve(&f.subscriber, &f.contract, &(3 * AMOUNT), &live_until);
+    c.charge(&id);
+    assert_eq!(c.get(&id).state, State::Active);
+    extended(id, "charge");
+
+    decay(id);
+    f.token()
+        .approve(&f.subscriber, &f.contract, &0, &f.env.ledger().sequence());
+    c.charge(&id);
+    assert_eq!(c.get(&id).reason, Some(Reason::AllowanceUnavailable));
+    extended(id, "failed charge");
+
+    decay(id);
+    c.cancel(&id);
+    extended(id, "cancel");
+
+    // Spend the rest elsewhere, so the new subscription fails until its retries are exhausted.
+    let t = f.token();
+    let other = Address::generate(&f.env);
+    t.transfer(&f.subscriber, &other, &t.balance(&f.subscriber));
+    let id = exhaust_retries(&f);
+    decay(id);
+    c.sweep(&id);
+    assert_eq!(c.get(&id).state, State::Canceled);
+    extended(id, "sweep");
 }

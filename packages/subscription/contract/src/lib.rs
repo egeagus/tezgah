@@ -483,6 +483,46 @@ impl SubscriptionContract {
         Ok(())
     }
 
+    /// Anyone can call it; it needs no signature and moves no funds. Writes Canceled once the
+    /// retries are exhausted and grace is over (the derived Expired state), and refuses with
+    /// TooEarly otherwise: while a retry is due, while Active, or while grace still runs.
+    pub fn sweep(env: Env, id: u64) -> Result<(), SubscriptionError> {
+        let p = plan(&env);
+        let s = load(&env, id)?;
+        if s.state == State::Canceled {
+            return Err(SubscriptionError::AlreadyCanceled);
+        }
+        if cancel_due(&p, &s, now(&env)) {
+            write_canceled(&env, id, s);
+            return Ok(());
+        }
+        Err(SubscriptionError::TooEarly)
+    }
+
+    /// Needs the subscriber's signature. Writes Canceled with the reason BySubscriber and leaves
+    /// the failure count unchanged: a voluntary exit is never stored as a failed payment.
+    /// Entitlement ends at once.
+    pub fn cancel(env: Env, id: u64) -> Result<(), SubscriptionError> {
+        let mut s = load(&env, id)?;
+        s.subscriber.require_auth();
+        if s.state == State::Canceled {
+            return Err(SubscriptionError::AlreadyCanceled);
+        }
+        s.state = State::Canceled;
+        s.reason = Some(Reason::BySubscriber);
+        s.next_charge_at = None;
+        save(&env, id, &s);
+        Canceled {
+            id,
+            state: s.state,
+            reason: s.reason,
+            failures: s.failures,
+            next_retry_at: None,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
     /// Read-only. True while not Canceled and before the end of the paid period plus grace.
     pub fn is_entitled(env: Env, id: u64) -> Result<bool, SubscriptionError> {
         let s = load(&env, id)?;

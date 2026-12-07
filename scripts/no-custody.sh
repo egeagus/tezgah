@@ -12,15 +12,16 @@
 # looked at whether it was green, and never checked that it asserted anything
 # about an address, so the single strongest claim here was enforced by a
 # filename. It now RUNS the test, fails on a non-zero runner exit, and requires
-# the test to print a machine-readable receipt carrying the testnet transaction
-# hash it ran against and non-zero counts for what it actually checked. A stub,
-# an empty file, or a test that never touches the network now fails RED.
+# the test to write a receipt file naming at least one counter payment and at
+# least one subscription charge it checked on testnet. A stub, an empty file, or
+# a test that never touches the network now fails RED.
 #
-# AND THE RECEIPT ITSELF IS NO LONGER TAKEN ON TRUST: the receipt pattern accepts
+# AND THE RECEIPTS THEMSELVES ARE NOT TAKEN ON TRUST: the receipt pattern accepts
 # any 64 hex characters, so a test could mint `tx=aaaa…aaaa` without ever having
-# reached the network. The hash is now RESOLVED against Horizon and anything but
-# HTTP 200 fails the build. A receipt that names a transaction testnet does not
-# carry is a self-declaration, not evidence.
+# reached the network. EVERY hash is resolved against Horizon and must exist, have
+# succeeded, carry exactly one signature, and sit in a ledger after the one testnet
+# was at before the test ran. A receipt that names a transaction testnet does not
+# carry, a failed one, or an old one is a self-declaration, not evidence.
 #
 # Usage: ./no-custody.sh <src-dir> [test-dir ...]
 #   defaults: src ./src, test dirs ./src ./test ./tests
@@ -32,7 +33,12 @@
 #                            (or anything else) means enforce: "nothing to scan"
 #                            and "test not run" are FAILures.
 #   NO_CUSTODY_TEST_CMD      command that runs the named integration test.
-#                            Default: npm test --silent -- --run no-custody
+#                            Default: pnpm exec vitest run --config tests/vitest.config.ts no-custody
+#   NO_CUSTODY_HORIZON       Horizon base URL. Default: https://horizon-testnet.stellar.org.
+#                            Only the self-test overrides it; CI never sets it.
+#
+# The guard sets NO_CUSTODY_RECEIPTS to a file it owns; the test appends one line
+# per checked transaction: `no-custody: RECEIPT kind=<payment|charge> tx=<64 hex>`.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -136,89 +142,67 @@ fi
 echo "no-custody: test file(s) located:"
 printf '%s' "$FOUND"
 
-TEST_CMD="${NO_CUSTODY_TEST_CMD:-npm test --silent -- --run no-custody}"
-echo "no-custody: running the strong-form integration test: $TEST_CMD"
+fail() { echo "no-custody: FAIL — $1"; exit 1; }
+HORIZON="${NO_CUSTODY_HORIZON:-https://horizon-testnet.stellar.org}"   # override only for the self-test (scripts/test-guards.sh); CI never sets it
+TEST_CMD="${NO_CUSTODY_TEST_CMD:-pnpm exec vitest run --config tests/vitest.config.ts no-custody}"
+command -v curl >/dev/null 2>&1 || fail "curl is not available, so receipts cannot be confirmed on Horizon."
+command -v jq >/dev/null 2>&1 || fail "jq is not available, so Horizon's JSON cannot be read; a missing tool is not a licence to take the receipt on trust."
 
-OUT=""
-trc=0
+# Where testnet stood BEFORE the test ran. Every transaction the test reports must be in a later
+# ledger, so a hash from an earlier run, a stranger's old transaction, or a made-up hash cannot pass.
+START_LEDGER="$(curl -sS --max-time 30 "$HORIZON/" | jq -r '.history_latest_ledger // empty' 2>/dev/null || true)"
+[ -n "$START_LEDGER" ] || fail "could not read the latest ledger from $HORIZON/."
+echo "no-custody: testnet ledger before the test: $START_LEDGER"
+
+# Receipts go to a FILE the guard owns, one line per checked transaction:
+#   no-custody: RECEIPT kind=<payment|charge> tx=<64 lowercase hex>
+# Not stdout: vitest 5 silences console output of passing tests when it detects an AI agent,
+# which turned a green local run into a "missing receipt".
+RECEIPTS="$(mktemp)"
+export NO_CUSTODY_RECEIPTS="$RECEIPTS"
+echo "no-custody: running the strong-form integration test: $TEST_CMD"
+OUT=""; trc=0
 OUT="$(eval "$TEST_CMD" 2>&1)" || trc=$?
 printf '%s\n' "$OUT"
+[ "$trc" -eq 0 ] || fail "the no-custody integration test exited $trc (red)."
 
-if [ "$trc" -ne 0 ]; then
-  echo "no-custody: FAIL — the no-custody integration test exited $trc (red)."
-  exit 1
+VALID="$(grep -E '^no-custody: RECEIPT kind=(payment|charge) tx=[0-9a-f]{64}$' "$RECEIPTS" || true)"
+N_PAYMENT="$(printf '%s\n' "$VALID" | grep -c 'kind=payment' || true)"
+N_CHARGE="$(printf '%s\n' "$VALID" | grep -c 'kind=charge' || true)"
+if [ "$N_PAYMENT" -lt 1 ] || [ "$N_CHARGE" -lt 1 ]; then
+  fail "the test exited 0 but reported $N_PAYMENT counter payment(s) and $N_CHARGE subscription charge(s); one of each is required (a test that checked nothing cannot pass)."
 fi
 
-# The receipt is what makes an empty or stubbed test impossible to pass. The test
-# must print, on one line:
-#
-#   no-custody: RECEIPT tx=<64-hex> toolkit_addresses=<n> destinations_checked=<n> signers_checked=<n>
-#
-# where tx is the testnet transaction the assertion ran against and each count is
-# NON-ZERO, i.e. the test derived at least one toolkit-owned address, examined at
-# least one built payment operation's `destination`, and examined at least one
-# `charge` envelope's signer set. A test that asserts nothing cannot emit this.
-RECEIPT="$(printf '%s\n' "$OUT" \
-  | grep -oE 'no-custody: RECEIPT tx=[0-9a-f]{64} toolkit_addresses=[1-9][0-9]* destinations_checked=[1-9][0-9]* signers_checked=[1-9][0-9]*' \
-  | tail -n 1 || true)"
+# EVERY receipt is confirmed on Horizon, not only the last: it must exist (HTTP 200), it must have
+# SUCCEEDED (a failed transaction also resolves with 200), it must be NEW (ledger > START_LEDGER),
+# and it must carry exactly ONE signature (SOW: "it carries one signature"). The custody claims
+# about destination, signer and balance changes are the test's assertions (tests/no-custody.test.ts).
+# 404/429/5xx and connection errors (000) are retried: Horizon ingests a Soroban transaction a few
+# seconds after RPC reports it. curl's -w prints 000 itself on a connection failure, so the exit status
+# is captured separately: `|| echo 000` would have produced "000000", which matched no case and never
+# retried (reproduced).
+CHECKED=0
+while read -r _ _ KINDF TXF; do
+  KIND="${KINDF#kind=}"; TX="${TXF#tx=}"
+  BODY="$(mktemp)"; CODE="000"
+  for _attempt in 1 2 3 4 5 6 7 8 9 10; do
+    CODE="$(curl -sS -o "$BODY" -w '%{http_code}' --max-time 30 "$HORIZON/transactions/$TX" 2>/dev/null)" || true
+    CODE="${CODE:-000}"
+    case "$CODE" in 200) break ;; 404|429|5??|000) sleep 3 ;; *) break ;; esac
+  done
+  [ "$CODE" = "200" ] || fail "Horizon returned HTTP $CODE for the $KIND receipt $TX."
+  SUCCESSFUL="$(jq -r '.successful' "$BODY" 2>/dev/null || true)"
+  [ "$SUCCESSFUL" = "true" ] || fail "the $KIND transaction $TX did not succeed on chain (successful=$SUCCESSFUL)."
+  LEDGER="$(jq -r '.ledger // empty' "$BODY" 2>/dev/null || true)"
+  case "$LEDGER" in ''|*[!0-9]*) fail "the $KIND transaction $TX has no readable ledger number." ;; esac
+  [ "$LEDGER" -gt "$START_LEDGER" ] \
+    || fail "the $KIND transaction $TX is in ledger $LEDGER, not after $START_LEDGER: it was not produced by this run."
+  NSIG="$(jq -r '.signatures | length' "$BODY" 2>/dev/null || true)"
+  [ "$NSIG" = "1" ] || fail "the $KIND transaction $TX carries ${NSIG:-?} signature(s), not exactly one."
+  echo "no-custody: TX kind=$KIND $TX https://stellar.expert/explorer/testnet/tx/$TX"
+  CHECKED=$((CHECKED + 1))
+done <<< "$VALID"
 
-if [ -z "$RECEIPT" ]; then
-  echo "no-custody: FAIL — the test exited 0 but emitted no valid no-custody receipt."
-  echo "Expected one line of the form:"
-  echo "  no-custody: RECEIPT tx=<64-hex> toolkit_addresses=<n> destinations_checked=<n> signers_checked=<n>   (every n >= 1)"
-  echo "with a real testnet transaction hash and every count non-zero. A green run"
-  echo "that checked no addresses, no destinations and no signers is not the Week 1"
-  echo "deliverable — it is the filename check this guard was written to replace."
-  exit 1
-fi
-
-# ---------------------------------------------- the receipt must RESOLVE
-
-# A 64-hex string is not a transaction. The pattern above accepts ANY 64 hex
-# characters, so `tx=aaaa…aaaa` satisfied it and the "receipt" attested to
-# nothing beyond its own shape, a test that never touched the network could
-# mint one. The hash is therefore resolved against Horizon: if testnet does not
-# carry it, the receipt is a self-declaration and this guard fails red. That is
-# the whole difference between a test that ran against the network and a test
-# that printed a plausible string.
-TX="${RECEIPT#*tx=}"
-TX="${TX%% *}"
-HORIZON_URL="https://horizon-testnet.stellar.org/transactions/$TX"
-EXPLORER_URL="https://stellar.expert/explorer/testnet/tx/$TX"
-
-if ! command -v curl >/dev/null 2>&1; then
-  echo "no-custody: FAIL — curl is not available, so the receipt hash cannot be resolved."
-  echo "An unresolvable receipt is not a receipt. Install curl on the runner; a missing"
-  echo "tool is not a reason to take the hash on the test's word."
-  exit 1
-fi
-
-echo "no-custody: resolving the receipt hash against Horizon: $HORIZON_URL"
-HTTP_CODE=""
-crc=0
-HTTP_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$HORIZON_URL")" || crc=$?
-
-if [ "$crc" -ne 0 ]; then
-  echo "no-custody: FAIL — could not reach Horizon to resolve the receipt (curl exited $crc)."
-  echo "The test asserts it ran against a real testnet payment, so the runner had network"
-  echo "access while it ran. A resolution step that cannot reach the network is a failure,"
-  echo "not a licence to skip the check."
-  exit 1
-fi
-
-if [ "$HTTP_CODE" != "200" ]; then
-  echo "no-custody: FAIL — Horizon returned HTTP $HTTP_CODE for receipt hash $TX."
-  echo "Testnet does not carry this transaction, so the receipt attests to nothing. Any"
-  echo "64-hex string satisfies the receipt PATTERN; only a hash the ledger actually"
-  echo "holds satisfies the receipt."
-  exit 1
-fi
-
-echo "no-custody: receipt hash resolved — Horizon returned HTTP 200 for $TX."
-echo "no-custody: receipt transaction, open to check by hand: $EXPLORER_URL"
-
-echo "no-custody: PASS (strong form) — the integration test ran green and asserted that"
-echo "no toolkit-owned address appears in the destination of a built payment operation"
-echo "or in the signer set of a charge envelope, against a testnet payment whose hash"
-echo "Horizon resolves."
-echo "$RECEIPT"
+echo "no-custody: transactions-checked=$CHECKED"
+echo "no-custody: PASS (strong form) — the integration test ran green, and each of its $CHECKED testnet"
+echo "transaction(s) exists on Horizon, succeeded, carries one signature, and landed after ledger $START_LEDGER (this run)."

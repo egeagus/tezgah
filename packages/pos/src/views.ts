@@ -1,12 +1,12 @@
-import { formatAmount, paymentTarget, USDC_CODE, USDC_ISSUER } from '@tezgah/core';
-import type { Order } from '@tezgah/core';
+import { formatAmount, isLate, isUsdc, needsRefund, paymentTarget, receivedUsdc, USDC_ASSET, USDC_CODE, USDC_ISSUER } from '@tezgah/core';
+import type { Order, OrderState, Payment } from '@tezgah/core';
 import { version } from '../package.json';
-import { formatMoney, formatTyped, keypadStroops } from './format.js';
+import { formatDateTime, formatMoney, formatTyped, keypadStroops } from './format.js';
 import type { KeypadKey } from './format.js';
 import { getLang, t } from './i18n.js';
 import type { Key, Lang } from './i18n.js';
 import { drawQr } from './qr.js';
-import { paymentUri } from './request.js';
+import { paymentUri, requestAmount } from './request.js';
 import type { Settings } from './storage.js';
 
 // The app is one index.html with a header and five <section> screens; only the shown screen is
@@ -18,8 +18,10 @@ export interface ViewState {
   screen: Screen;
   amountText: string;           // canonical dot-decimal, '' = empty
   currentOrderId: bigint | null;
-  online: boolean;
-  recoveredAt: number | null;   // ms timestamp of the offline -> online switch
+  online: boolean;              // from the watcher's onSync; the window's offline event sets it early
+  checking: boolean;            // back online, the first poll after the drop is running
+  recoveredAt: number | null;   // ms timestamp of the offline -> online switch (5 s banner)
+  attentionOnly: boolean;       // the Orders screen's "Needs attention" filter
 }
 
 export interface Actions {
@@ -30,6 +32,8 @@ export interface Actions {
   create(): Promise<Key | null>;
   // "Use memo instead": this device switches to memo mode and the open order is shown as G + memo.
   useMemo(): void;
+  openOrder(orderId: bigint): void;
+  toggleAttention(): void;
   // Returns the error to show, or null once the settings are saved.
   saveSettings(next: Settings): Key | null;
 }
@@ -50,10 +54,15 @@ let built: { screen: Screen; lang: Lang; request: string } | null = null;
 // Bumped on every rebuild, so a request URI that arrives after its screen was replaced is dropped.
 let builds = 0;
 
-// `order` is the open order and `request` the amount its request asks for now (requestAmount).
-export function render(state: ViewState, settings: Settings, order: Order | null, request: bigint | null): void {
+// `orders` are the merchant's watched orders, newest first; `now` is the ledger time estimate (unix
+// seconds). It only drives the countdown and when the request is taken down; the state never
+// depends on it.
+export function render(state: ViewState, settings: Settings, orders: readonly Order[], now: number): void {
   const lang = getLang();
-  const requestKey = state.screen === 'order' && order !== null ? `${order.id}:${order.mode}:${request}` : '';
+  const order = state.screen === 'order' ? (orders.find((o) => o.id === state.currentOrderId) ?? null) : null;
+  // The amount the request asks for now; null means no QR, no link and no copy button.
+  const request = order === null ? null : requestAmount(order, now);
+  const requestKey = order !== null ? `${order.id}:${order.mode}:${request}` : '';
   if (built === null || built.screen !== state.screen || built.lang !== lang || built.request !== requestKey) {
     builds += 1;
     renderHeader();
@@ -67,8 +76,20 @@ export function render(state: ViewState, settings: Settings, order: Order | null
     if (state.screen === 'order' && order !== null && request !== null) fillRequest(order, request);
     built = { screen: state.screen, lang, request: requestKey };
   }
-  updateNet(state.online);
+  updateNet(state);
   if (state.screen === 'register') updateAmount(state.amountText);
+  if (order !== null) updateOrder(order, now);
+  if (state.screen === 'orders') updateOrders(orders, state.attentionOnly);
+}
+
+// Sets an element's markup only when it changed, so a poll that changes nothing neither replaces a
+// focused button nor makes a live region announce again.
+const shownHtml = new WeakMap<Element, string>();
+
+function setHtml(element: HTMLElement, html: string): void {
+  if (shownHtml.get(element) === html) return;
+  shownHtml.set(element, html);
+  element.innerHTML = html;
 }
 
 function langButtons(): string {
@@ -86,13 +107,25 @@ function renderHeader(): void {
     <nav class="nav">
       <button type="button" data-action="go" data-screen="orders">${esc(t('nav.orders'))}</button>
       <button type="button" data-action="go" data-screen="settings">${esc(t('nav.settings'))}</button>
-    </nav>`;
+    </nav>
+    <p class="banner" role="status" data-banner hidden></p>`;
 }
 
-function updateNet(online: boolean): void {
+const BANNER_ICONS = { 'net.offline': '⚠', 'net.checking': '↻', 'net.recovered': '✓' } as const;
+
+// The dot and the banner. Offline, the banner stays until a poll succeeds: the QR stays up (the
+// customer's wallet pays over its own network), the countdown runs and the state never changes
+// because of the drop. Back online it says the missed payments are being checked, then for 5 s that
+// they were.
+function updateNet(state: ViewState): void {
   const net = $('[data-net]');
-  net.dataset.online = String(online);
-  $('[data-net-text]').textContent = t(online ? 'net.online' : 'net.offlineShort');
+  net.dataset.online = String(state.online);
+  $('[data-net-text]').textContent = t(state.online ? 'net.online' : 'net.offlineShort');
+  const key = state.checking ? 'net.checking' : !state.online ? 'net.offline' : state.recoveredAt !== null ? 'net.recovered' : null;
+  const banner = $('[data-banner]');
+  banner.hidden = key === null;
+  banner.dataset.kind = key ?? '';
+  setHtml(banner, key === null ? '' : `<span aria-hidden="true">${BANNER_ICONS[key]}</span> ${esc(t(key))}`);
 }
 
 function updateAmount(amountText: string): void {
@@ -130,7 +163,8 @@ const BUILDERS: Record<Screen, () => string> = {
     <button type="button" class="secondary" data-action="go" data-screen="register">${esc(t('receipt.back'))}</button>`,
   orders: () => `
     <h1>${esc(t('orders.title'))}</h1>
-    <p class="empty">${esc(t('orders.empty'))}</p>`,
+    <button type="button" class="chip" data-action="attention" data-attention aria-pressed="false">${esc(t('orders.attention'))}</button>
+    <ul class="orders" data-orders></ul>`,
   settings: () => `
     <h1>${esc(t('settings.title'))}</h1>
     <form id="settings-form" class="settings" novalidate>
@@ -154,17 +188,24 @@ const BUILDERS: Record<Screen, () => string> = {
 
 const shortIssuer = `${USDC_ISSUER.slice(0, 8)}…${USDC_ISSUER.slice(-6)}`;
 
-// The order screen's request part. While the order asks for an amount it shows the request (filled
-// in by fillRequest) and the payment details, each with a Copy button, for wallets that cannot scan
-// or open the request; the copied amount is the canonical dot-decimal a wallet accepts. When it asks
+// The order screen. The state, countdown, payments and actions are filled in by updateOrder on every
+// render. While the order asks for an amount the screen also shows the request (filled in by
+// fillRequest) and the payment details, each with a Copy button, for wallets that cannot scan or
+// open the request; the copied amount is the canonical dot-decimal a wallet accepts. When it asks
 // for nothing (paid, or expired) neither is shown.
 function orderScreen(order: Order, request: bigint | null): string {
   const lang = getLang();
   const head = `
     <h1>${esc(t('order.title'))}</h1>
     <p class="amount">${esc(formatMoney(order.amount, lang))} <span class="unit">USDC</span></p>
-    <p>${esc(t('order.number'))} <span class="mono" data-order-id>${order.id}</span></p>`;
-  if (request === null) return head;
+    <p>${esc(t('order.number'))} <span class="mono" data-order-id>${order.id}</span></p>
+    <div class="status" role="status" aria-live="polite" data-status></div>
+    <p class="countdown" data-countdown></p>`;
+  const tail = `
+    <p class="received" data-received></p>
+    <ul class="payments" data-payments></ul>
+    <div class="order-actions" data-order-actions></div>`;
+  if (request === null) return head + tail;
   const target = paymentTarget(order.merchant, order.id, order.mode);
   const remaining = request !== order.amount; // UNDERPAID: the request asks for the rest
   const row = (label: string, shown: string, value: string) => `
@@ -182,7 +223,93 @@ function orderScreen(order: Order, request: bigint | null): string {
     </dl>
     ${order.mode === 'muxed'
       ? `<button type="button" data-action="use-memo">${esc(t('order.useMemo'))}</button>`
-      : `<p>${esc(t('order.memoOn'))}</p>`}`;
+      : `<p>${esc(t('order.memoOn'))}</p>`}${tail}`;
+}
+
+const STATE_ICONS: Record<OrderState, string> = {
+  WAITING: '⏳',
+  CONFIRMED: '✓',
+  UNDERPAID: '!',
+  OVERPAID: '!',
+  WRONG_ASSET: '✕',
+  EXPIRED: '⌛',
+};
+
+function stateLabel(state: OrderState): string {
+  return t(`state.${state}` as Key);
+}
+
+const EXPLORER_TX = 'https://stellar.expert/explorer/testnet/tx/';
+
+function assetLabel(asset: string): string {
+  if (asset === USDC_ASSET) return USDC_CODE;
+  if (asset === 'XLM') return asset;
+  const [code = '', issuer = ''] = asset.split(':');
+  return `${code} (${issuer.slice(0, 4)}…${issuer.slice(-4)})`;
+}
+
+// One payment: amount and asset, ledger time, the full transaction hash linked to the explorer, and
+// its flags. A refund-flagged or late payment is listed but never counted.
+function paymentRow(order: Order, p: Payment): string {
+  const lang = getLang();
+  const tags: string[] = [];
+  if (needsRefund(p)) tags.push(t('order.refund'));
+  if (isLate(order, p)) tags.push(t('order.late'));
+  if (p.sourceAsset === 'XLM' && isUsdc(p)) tags.push(t('order.pathPayment'));
+  return `<li>
+    <span class="pay-amount">${esc(formatMoney(p.amount, lang))} ${esc(assetLabel(p.asset))}</span>
+    <span class="pay-time">${esc(formatDateTime(p.ledgerCloseTime, lang))}</span>
+    <a class="mono hash" href="${EXPLORER_TX}${esc(p.txHash)}" target="_blank" rel="noopener">${esc(p.txHash)}</a>
+    ${tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}
+  </li>`;
+}
+
+// Time left in ledger time; once expiry is reached, "checking the ledger" until core has read a
+// ledger closed after it and made the order final.
+function countdown(order: Order, now: number): string {
+  if (order.finalized) return '';
+  const left = order.expiresAt - now;
+  if (left <= 0) return t('order.checking');
+  return `${t('order.expiresIn')}: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
+function updateOrder(order: Order, now: number): void {
+  const lang = getLang();
+  const status = $('[data-status]');
+  status.dataset.state = order.state;
+  setHtml(status, `
+    <span class="icon" aria-hidden="true">${STATE_ICONS[order.state]}</span>
+    <span class="label">${esc(stateLabel(order.state))}</span>
+    <span class="code mono" data-state-code>${order.state}</span>`);
+  $('[data-countdown]').textContent = countdown(order, now);
+  setHtml($('[data-received]'), order.payments.length === 0
+    ? ''
+    : `${esc(t('order.received'))}: ${esc(formatMoney(receivedUsdc(order), lang))} USDC`);
+  setHtml($('[data-payments]'), order.payments.map((p) => paymentRow(order, p)).join(''));
+  setHtml($('[data-order-actions]'), order.state === 'WAITING' ? '' : `
+    <button type="button" data-action="go" data-screen="receipt">${esc(t('order.receipt'))}</button>
+    <button type="button" class="primary" data-action="go" data-screen="register">${esc(t('order.newSale'))}</button>`);
+}
+
+// "Listed for the shopkeeper to resolve": an order with a refund-flagged or a late payment.
+function needsAttention(order: Order): boolean {
+  return order.payments.some((p) => needsRefund(p) || isLate(order, p));
+}
+
+function updateOrders(orders: readonly Order[], attentionOnly: boolean): void {
+  const lang = getLang();
+  $('[data-attention]').setAttribute('aria-pressed', String(attentionOnly));
+  const shown = attentionOnly ? orders.filter(needsAttention) : orders;
+  setHtml($('[data-orders]'), orders.length === 0
+    ? `<li class="empty">${esc(t('orders.empty'))}</li>`
+    : shown.map((o) => `<li>
+      <button type="button" class="order-row" data-action="open-order" data-order-id="${o.id}">
+        <span>${esc(formatDateTime(o.createdAt, lang))}</span>
+        <span class="mono">${o.id}</span>
+        <span>${esc(formatMoney(o.amount, lang))} USDC</span>
+        <span class="state" data-state="${o.state}">${esc(stateLabel(o.state))}</span>
+        ${needsAttention(o) ? `<span class="badge">${esc(t('orders.attention'))}</span>` : ''}
+      </button></li>`).join(''));
 }
 
 // The QR, the "Open in wallet" link and the "Copy payment request" button carry the one URI built
@@ -231,6 +358,8 @@ export function bind(actions: Actions, settings: () => Settings): void {
     else if (action === 'lang') actions.setLang(lang as Lang);
     else if (action === 'key') actions.key(key as KeypadKey);
     else if (action === 'use-memo') actions.useMemo();
+    else if (action === 'open-order') actions.openOrder(BigInt(target.dataset.orderId!));
+    else if (action === 'attention') actions.toggleAttention();
     else if (action === 'copy') copy(target);
     else if (action === 'create') {
       void actions.create().then((error) => {

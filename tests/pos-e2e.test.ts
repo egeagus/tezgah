@@ -10,7 +10,9 @@
 //
 // Every test opens a fresh browser context, so localStorage starts empty. Payments, when a test
 // needs one, are made by the local test customer through tests/lib/testnet.ts; no payment driver
-// lives under packages/.
+// lives under packages/. Those tests read its secret from the environment:
+//
+//   set -a && source "$TEZGAH_SECRETS_DIR/local-ci.env" && set +a
 
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -18,12 +20,15 @@ import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
+import { Memo, Operation } from '@stellar/stellar-sdk';
 import { parseSep7Uri, Sep7Pay } from '@stellar/typescript-wallet-sdk';
-import { muxedAddress, NETWORK_PASSPHRASE, USDC_ISSUER } from '@tezgah/core';
+import { muxedAddress, NETWORK_PASSPHRASE, parseAmount, randomOrderId, readRoot, serializeOrder, USDC_ISSUER } from '@tezgah/core';
+import type { Order } from '@tezgah/core';
 import jsQR from 'jsqr';
 import { chromium } from 'playwright-core';
 import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { format7, HORIZON_URL, keypairFromEnv, submitClassic, USDC } from './lib/testnet.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const DIST = join(ROOT, 'packages/pos/dist');
@@ -107,6 +112,44 @@ function parsePay(uri: string): Sep7Pay {
   const request = parseSep7Uri(uri);
   expect(request).toBeInstanceOf(Sep7Pay);
   return request as Sep7Pay;
+}
+
+// The local test customer (TEZGAH_TEST_CUSTOMER_SECRET from local-ci.env) pays `amount` USDC to
+// `destination`, an M… address or the G… address with the order id as a text memo. Resolves with
+// the transaction hash once its ledger has closed.
+async function pay(destination: string, amount: bigint, memo?: string): Promise<string> {
+  const { hash } = await submitClassic(
+    keypairFromEnv('TEZGAH_TEST_CUSTOMER_SECRET'),
+    [Operation.payment({ destination, asset: USDC, amount: format7(amount) })],
+    memo === undefined ? undefined : Memo.text(memo),
+  );
+  return hash;
+}
+
+// Pays exactly what a request asks for: its destination, amount and memo.
+async function payRequest(uri: string): Promise<string> {
+  const request = parsePay(uri);
+  return pay(request.destination!, parseAmount(request.amount!), request.memo);
+}
+
+// Waits until the order screen shows `label` (the localized state) and returns the code under it.
+async function stateShown(page: Page, label: string, timeout = 30_000): Promise<string | null> {
+  await page.locator('[data-status] .label').filter({ hasText: new RegExp(`^${label}$`) }).waitFor({ timeout });
+  return page.locator('[data-state-code]').textContent();
+}
+
+// The countdown in seconds ("Time left: 14:58" -> 898).
+async function secondsLeft(page: Page): Promise<number> {
+  const match = /(\d+):(\d{2})/.exec((await page.locator('[data-countdown]').textContent()) ?? '');
+  expect(match).not.toBeNull();
+  return Number(match![1]) * 60 + Number(match![2]);
+}
+
+// None of the three parts of the request is in the DOM.
+async function expectNoRequest(page: Page): Promise<void> {
+  expect(await page.locator('canvas').count()).toBe(0);
+  expect(await page.locator('[data-request-link]').count()).toBe(0);
+  expect(await page.locator('[data-request-copy]').count()).toBe(0);
 }
 
 describe('pos-e2e', () => {
@@ -229,6 +272,162 @@ describe('pos-e2e', () => {
       expect(next.destination).toBe(accounts.ci.merchant);
       expect(next.memoType as string).toBe('MEMO_TEXT');
       expect(next.memo).toBe((await page.locator('[data-order-id]').textContent())!);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('confirms an exact payment with its hash and hides the request', async () => {
+    const page = await openApp({ locale: 'tr-TR' });
+    try {
+      const canvas = await createOrderFor(page, ['decimal', '1'], 'QR oluştur'); // 0,10 USDC
+      expect(await stateShown(page, 'BEKLENİYOR')).toBe('WAITING');
+      const hash = await payRequest((await canvas.getAttribute('data-uri'))!);
+
+      // No refresh: the screen moves on by itself once the payment's ledger has closed.
+      expect(await stateShown(page, 'ONAYLANDI')).toBe('CONFIRMED');
+      const link = page.getByRole('link', { name: hash, exact: true });
+      expect(await link.getAttribute('href')).toBe(`https://stellar.expert/explorer/testnet/tx/${hash}`);
+      // A paid order asks for nothing: no QR, no "Open in wallet", no "Copy payment request".
+      await expectNoRequest(page);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('an underpaid order asks for the remaining amount and a top-up confirms it', async () => {
+    const page = await openApp({ locale: 'tr-TR' });
+    try {
+      const canvas = await createOrderFor(page, ['2'], 'QR oluştur');
+      const first = parsePay((await canvas.getAttribute('data-uri'))!);
+      expect(first.amount).toBe('2');
+      const partHash = await pay(first.destination!, 15_000_000n); // 1.50 of 2.00
+      expect(await stateShown(page, 'EKSİK ÖDEME')).toBe('UNDERPAID');
+
+      // The QR, the link and the copy button carry one request for the remaining 0.50, to the same order.
+      const rest = page.locator('canvas[data-uri*="amount=0.5&"]');
+      await rest.waitFor({ timeout: 30_000 });
+      expect(await page.locator('canvas').count()).toBe(1);
+      const uri = (await rest.getAttribute('data-uri'))!;
+      const request = parsePay(uri);
+      expect(request.amount).toBe('0.5');
+      expect(request.destination).toBe(first.destination);
+      expect(await page.locator('[data-request-link]').getAttribute('href')).toBe(uri);
+      expect(await page.locator('[data-request-copy]').getAttribute('data-copy')).toBe(uri);
+
+      const topUpHash = await payRequest(uri);
+      expect(await stateShown(page, 'ONAYLANDI')).toBe('CONFIRMED');
+      await page.getByRole('link', { name: partHash, exact: true }).waitFor();
+      await page.getByRole('link', { name: topUpHash, exact: true }).waitFor();
+      await expectNoRequest(page);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('a memo-mode payment confirms', async () => {
+    const page = await openApp({ locale: 'tr-TR' });
+    try {
+      await page.getByRole('button', { name: 'Ayarlar' }).click();
+      await page.locator('input[name="memoMode"]').check();
+      await page.getByRole('button', { name: 'Kaydet' }).click();
+      await page.getByText('Tutarı girin (USDC)').waitFor();
+
+      const canvas = await createOrderFor(page, ['decimal', '1'], 'QR oluştur');
+      const uri = (await canvas.getAttribute('data-uri'))!;
+      const request = parsePay(uri);
+      expect(request.destination).toBe(accounts.ci.merchant);
+      expect(request.memoType as string).toBe('MEMO_TEXT');
+      expect(request.memo).toBe(await page.locator('[data-order-id]').textContent());
+
+      const hash = await payRequest(uri); // G… + MEMO_TEXT with the order id
+      expect(await stateShown(page, 'ONAYLANDI')).toBe('CONFIRMED');
+      await page.getByRole('link', { name: hash, exact: true }).waitFor();
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('a payment made while offline appears after reconnect', async () => {
+    const page = await openApp({ locale: 'en-US' });
+    try {
+      const canvas = await createOrderFor(page, ['decimal', '1'], 'Create QR');
+      const uri = (await canvas.getAttribute('data-uri'))!;
+      expect(await stateShown(page, 'WAITING')).toBe('WAITING');
+
+      await page.context().setOffline(true);
+      await page.locator('[data-banner]').getByText('Offline. Payments will be checked when the connection returns.').waitFor();
+      // The QR stays up: the customer's wallet pays over its own network.
+      expect(await page.locator('canvas[data-uri]').getAttribute('data-uri')).toBe(uri);
+
+      const hash = await payRequest(uri);
+      // The payment is on the ledger, but the device cannot see it, and the drop changes no state.
+      expect(await page.locator('[data-state-code]').textContent()).toBe('WAITING');
+
+      await page.context().setOffline(false);
+      expect(await stateShown(page, 'CONFIRMED', 20_000)).toBe('CONFIRMED');
+      await page.getByRole('link', { name: hash, exact: true }).waitFor();
+      await page.locator('[data-banner]').getByText('Back online. Missed payments were checked.').waitFor();
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('an open order survives a reload', async () => {
+    const page = await openApp({ locale: 'en-US' });
+    try {
+      const canvas = await createOrderFor(page, ['3'], 'Create QR');
+      const orderId = await page.locator('[data-order-id]').textContent();
+      const uri = await canvas.getAttribute('data-uri');
+      const before = await secondsLeft(page);
+
+      await page.reload();
+      const again = page.locator('canvas[data-uri]');
+      await again.waitFor();
+      expect(await page.locator('[data-order-id]').textContent()).toBe(orderId);
+      expect(await again.getAttribute('data-uri')).toBe(uri);
+      expect(await page.locator('[data-state-code]').textContent()).toBe('WAITING');
+
+      // The countdown goes on from the order's expiry: it did not restart, and it is still running.
+      const after = await secondsLeft(page);
+      expect(after).toBeGreaterThan(0);
+      expect(after).toBeLessThan(before + 10); // the ledger clock offset can move it by a few seconds
+      await expect.poll(() => secondsLeft(page), { timeout: 15_000 }).toBeLessThan(after);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('an order past its expiry shows SÜRESİ DOLDU after the first poll', async () => {
+    // A seeded order whose expiry has passed: no TTL setting exists in the app, so the test writes
+    // one into the device's storage the way the app stores orders.
+    const root = await readRoot(HORIZON_URL);
+    const now = Math.floor(Date.now() / 1000);
+    const seeded = {
+      id: randomOrderId(),
+      merchant: accounts.ci.merchant,
+      amount: 10_000_000n,
+      mode: 'muxed',
+      createdLedger: root.latestLedger - 20,
+      createdAt: now - 960,
+      expiresAt: now - 60,
+      payments: [],
+      state: 'WAITING',
+      finalized: false,
+    } satisfies Order;
+
+    const page = await openApp({ locale: 'tr-TR' });
+    try {
+      await page.evaluate(
+        ([key, value]) => localStorage.setItem(key, value),
+        [`tezgah.orders.${accounts.ci.merchant}`, JSON.stringify([serializeOrder(seeded)])] as const,
+      );
+      await page.reload();
+      expect(await page.locator('[data-order-id]').textContent()).toBe(seeded.id.toString());
+
+      expect(await stateShown(page, 'SÜRESİ DOLDU')).toBe('EXPIRED');
+      expect(await page.locator('[data-countdown]').textContent()).toBe('');
+      await expectNoRequest(page);
     } finally {
       await page.context().close();
     }

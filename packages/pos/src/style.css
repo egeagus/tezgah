@@ -97,6 +97,69 @@ main { max-width: 720px; margin: 0 auto; padding: 16px; }
 .settings dd { margin: 0; }
 .message { min-height: 1.5em; margin: 0; color: var(--bad); font-weight: 600; }
 
+.banner {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+}
+.banner[data-kind="net.offline"] { color: var(--bad); }
+.banner[data-kind="net.recovered"] { color: var(--ok); }
+
+.status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 8px 0; }
+.status .icon { font-size: 1.75rem; }
+.status .label { font-size: 2rem; font-weight: 700; }
+.status .code { flex-basis: 100%; font-size: 0.875rem; color: var(--muted); }
+.status[data-state="WAITING"] { color: var(--text); }
+.status[data-state="CONFIRMED"] { color: var(--ok); }
+.status[data-state="UNDERPAID"], .status[data-state="OVERPAID"] { color: var(--warn); }
+.status[data-state="WRONG_ASSET"], .status[data-state="EXPIRED"] { color: var(--bad); }
+.countdown { margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.received { font-weight: 600; }
+.payments { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.payments li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.pay-amount { font-weight: 600; }
+.pay-time { color: var(--muted); }
+.hash { color: var(--brand); font-size: 0.875rem; word-break: break-all; }
+.tag, .badge {
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.order-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.order-actions:empty { display: none; }
+.order-actions button { min-height: var(--key-height); }
+
+.orders { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.order-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  text-align: start;
+}
+.order-row .state { font-weight: 700; }
+.order-row .state[data-state="CONFIRMED"] { color: var(--ok); }
+.order-row .state[data-state="UNDERPAID"], .order-row .state[data-state="OVERPAID"] { color: var(--warn); }
+.order-row .state[data-state="WRONG_ASSET"], .order-row .state[data-state="EXPIRED"] { color: var(--bad); }
+
 @media (min-width: 768px) {
   :root { --key-height: 72px; }
   .key { font-size: 1.75rem; }

@@ -15,14 +15,15 @@
 //   set -a && source "$TEZGAH_SECRETS_DIR/local-ci.env" && set +a
 
 import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { Memo, Operation } from '@stellar/stellar-sdk';
 import { parseSep7Uri, Sep7Pay } from '@stellar/typescript-wallet-sdk';
-import { muxedAddress, NETWORK_PASSPHRASE, parseAmount, randomOrderId, readRoot, serializeOrder, USDC_ISSUER } from '@tezgah/core';
+import { isValidMerchant, muxedAddress, NETWORK_PASSPHRASE, parseAmount, randomOrderId, readRoot, serializeOrder, USDC_ISSUER } from '@tezgah/core';
 import type { Order } from '@tezgah/core';
 import jsQR from 'jsqr';
 import { chromium } from 'playwright-core';
@@ -32,6 +33,8 @@ import { format7, HORIZON_URL, keypairFromEnv, submitClassic, USDC } from './lib
 
 const ROOT = join(import.meta.dirname, '..');
 const DIST = join(ROOT, 'packages/pos/dist');
+// Where the layout test saves its screenshots: $SCRATCH/e2e when the ENV prelude set SCRATCH.
+const SHOTS = join(process.env.SCRATCH ?? tmpdir(), 'e2e');
 const accounts = JSON.parse(await readFile(join(ROOT, 'evidence/accounts.json'), 'utf8')) as {
   evidence: { merchant: string };
   ci: { merchant: string };
@@ -465,6 +468,88 @@ describe('pos-e2e', () => {
 
       await receipt.getByRole('button', { name: 'Back' }).click();
       expect(await stateShown(page, 'CONFIRMED')).toBe('CONFIRMED');
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('the service worker controls the page and the shell reloads offline', async () => {
+    const page = await openApp({ locale: 'en-US' });
+    try {
+      // registerSW.js registers sw.js on load; once its precache is in, it skips waiting and claims
+      // the open page.
+      const sw = new URL('sw.js', page.url()).href;
+      await expect
+        .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null), { timeout: 60_000 })
+        .toBe(sw);
+
+      // Offline, the service worker serves the app shell from its precache and the register works.
+      await page.context().setOffline(true);
+      const response = await page.reload();
+      expect(response?.fromServiceWorker()).toBe(true);
+      await page.locator('[data-banner]').getByText('Offline. Payments will be checked when the connection returns.').waitFor();
+      for (const key of ['1', '2']) await page.locator(`[data-key="${key}"]`).click();
+      expect(await page.locator('[data-amount]').textContent()).toBe('12');
+      expect(await page.getByRole('button', { name: 'Create QR' }).isEnabled()).toBe(true);
+      expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null)).toBe(sw);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('layout fits a phone and a tablet', async () => {
+    await mkdir(SHOTS, { recursive: true });
+    const viewports = [
+      ['phone', { width: 390, height: 844 }],
+      ['tablet', { width: 1024, height: 768 }],
+    ] as const;
+    for (const [device, viewport] of viewports) {
+      // Turkish: its labels are the longer ones.
+      const page = await openApp({ locale: 'tr-TR', viewport });
+      try {
+        // No horizontal scrolling on any screen that needs no payment, the order screen with its QR
+        // and full M… address included.
+        const fits = async (screen: string) => {
+          const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+            scrollWidth: document.documentElement.scrollWidth,
+            innerWidth: window.innerWidth,
+          }));
+          expect(scrollWidth, `${device} ${screen}`).toBeLessThanOrEqual(innerWidth);
+          await page.screenshot({ path: join(SHOTS, `${device}-${screen}.png`), fullPage: true });
+        };
+        for (const key of ['1', '2', 'decimal', '5', '0']) await page.locator(`[data-key="${key}"]`).click();
+        await fits('register');
+        await createOrderFor(page, [], 'QR oluştur');
+        await fits('order');
+        await page.getByRole('button', { name: 'Siparişler' }).click();
+        await page.locator('[data-orders] li').first().waitFor();
+        await fits('orders');
+        await page.getByRole('button', { name: 'Ayarlar' }).click();
+        await page.locator('input[name="merchant"]').waitFor();
+        await fits('settings');
+      } finally {
+        await page.context().close();
+      }
+    }
+  });
+
+  it('the demo build opens on the register with the default merchant', async () => {
+    const page = await openApp({ locale: 'en-US' });
+    try {
+      // A fresh device has saved no settings, so the merchant is the one built into the app, and the
+      // app opens on the register, not on Settings.
+      expect(await page.evaluate(() => localStorage.getItem('tezgah.settings'))).toBeNull();
+      await page.locator('#screen-register').getByText('Enter the amount (USDC)').waitFor();
+      expect(await page.locator('#screen-settings').isHidden()).toBe(true);
+
+      // It shows a payment QR without any setup, to that merchant.
+      const canvas = await createOrderFor(page, ['1'], 'Create QR');
+      const orderId = BigInt((await page.locator('[data-order-id]').textContent())!);
+      const destination = parsePay((await canvas.getAttribute('data-uri'))!).destination;
+      await page.getByRole('button', { name: 'Settings' }).click();
+      const merchant = await page.locator('input[name="merchant"]').inputValue();
+      expect(isValidMerchant(merchant)).toBe(true);
+      expect(destination).toBe(muxedAddress(merchant, orderId));
     } finally {
       await page.context().close();
     }

@@ -1,0 +1,111 @@
+# Tezgah: unit tests, contract tests and a secret scan.
+#
+# NOT ONE OF THE THREE GUARDS. The custody guards live in guards.yml and only
+# its guards-report job writes that run's three-row summary. This workflow is
+# the ordinary test suite: without it, no workflow would run the core and POS
+# unit tests or the contract tests.
+#
+# unit: builds the workspace packages, typechecks, runs vitest over
+# packages/*/test, builds the PWA and runs the guard self-test
+# (scripts/test-guards.sh: planted violations must fail every guard).
+#
+# contract: fmt, clippy, the contract tests, a check that the contract has no
+# upgrade path (no update_current_contract_wasm in src/lib.rs), and a byte
+# comparison of the committed WASM against a fresh stellar-cli build of this
+# source. The step summary lists the four tests the SOW names. It is a
+# secondary pointer only: the run log and summary need a GitHub sign-in, and
+# the SOW's evidence for these tests is the walkthrough video.
+#
+# no-committed-secrets: no Stellar secret seed is tracked anywhere in the
+# repository. Test secrets live only in GitHub Actions secrets and on the
+# builder's machine.
+#
+# The stellar-cli action installs the version of its own tag (v30.0.1) and
+# verifies the binary's GitHub attestation with the job token, which is why
+# this workflow asks for attestations: read.
+
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  attestations: read
+
+defaults:
+  run:
+    shell: bash          # bash -eo pipefail: a failing command behind `| tee` fails the step
+
+jobs:
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6            # version from package.json "packageManager"
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tezgah/core --filter @tezgah/subscription run build
+      - run: pnpm -r run typecheck && pnpm exec tsc -p tsconfig.json --noEmit
+      - run: pnpm exec vitest run                     # unit tests: packages/*/test
+      - run: pnpm --filter @tezgah/pos run build      # the PWA still builds
+      - run: bash scripts/test-guards.sh              # planted violations fail every guard
+
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: packages/subscription/contract
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      # No argument: installs the toolchain, target and components pinned in rust-toolchain.toml
+      # (rustup 1.28 stopped `rustup show` from installing them).
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: packages/subscription/contract }
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - name: The contract has no upgrade path
+        run: |
+          n="$(grep -c update_current_contract_wasm src/lib.rs || true)"
+          if [ "$n" != "0" ]; then echo "FAIL: src/lib.rs mentions update_current_contract_wasm (grep -c: '$n')."; exit 1; fi
+          echo "PASS: no update_current_contract_wasm in src/lib.rs."
+      - name: Contract tests
+        run: cargo test -- --nocapture 2>&1 | tee "$RUNNER_TEMP/cargo-test.log"
+      # The test module is `test` (src/test.rs), so cargo prints `test test::<name> ... ok`.
+      - name: Named SOW tests in this job's summary (secondary pointer; needs a sign-in to view)
+        if: always()
+        run: |
+          named='test (tests?::)?(merchant_cannot_transfer_from_directly|late_retry_starts_new_period_no_backcharge|try_transfer_from_err_is_caught_and_stored|is_entitled_true_in_grace_false_from_grace_end) \.\.\. ok'
+          { echo "### Named contract tests"; echo; echo '```'
+            grep -E "$named" "$RUNNER_TEMP/cargo-test.log" || true
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          n="$(grep -cE "$named" "$RUNNER_TEMP/cargo-test.log" || true)"
+          if [ "$n" != "4" ]; then echo "FAIL: expected the four named SOW tests to pass, found '$n' ok line(s)."; exit 1; fi
+          echo "PASS: the four named SOW tests passed."
+      - uses: stellar/stellar-cli@v30.0.1             # installs the version of the action's tag; no input needed
+      - name: The committed WASM is what this source builds
+        run: |
+          stellar contract build --locked --out-dir "$RUNNER_TEMP/wasm"
+          sha256sum "$RUNNER_TEMP/wasm/tezgah_subscription.wasm" ../wasm/tezgah_subscription.wasm
+          cmp "$RUNNER_TEMP/wasm/tezgah_subscription.wasm" ../wasm/tezgah_subscription.wasm
+
+  no-committed-secrets:
+    name: no-committed-secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: No Stellar secret seed is committed anywhere in the repository
+        run: |
+          set +e; git grep -nIE '\bS[A-Z2-7]{55}\b' -- .; rc=$?; set -e
+          if [ "$rc" -eq 0 ]; then echo "FAIL: a Stellar secret seed is committed (listed above)."; exit 1; fi
+          if [ "$rc" -ne 1 ]; then echo "FAIL: scanner error (git grep exited $rc)."; exit 1; fi
+          echo "PASS: no Stellar secret seed in $(git ls-files | wc -l | tr -d ' ') tracked files."

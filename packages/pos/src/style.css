@@ -1,0 +1,103 @@
+/* Counter layout for a phone or a tablet. Text colours keep at least 4.5:1 contrast on their
+   backgrounds, and every state is shown with text and an icon, never colour alone. No CSS
+   uppercasing anywhere: labels are written in their final case (Turkish dotted İ). */
+
+:root {
+  --bg: #ffffff;
+  --surface: #f3f5f4;
+  --text: #1a1f1d;
+  --muted: #4d5752;
+  --border: #c9d1cd;
+  --brand: #1f6f4f;
+  --brand-text: #ffffff;
+  --ok: #1d6b3a;
+  --warn: #8a4b00;
+  --bad: #a3231f;
+  --key-height: 56px;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+button, input { font: inherit; }
+
+button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+button:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-text); font-weight: 600; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand { border: 0; background: none; padding: 0; font-size: 1.25rem; font-weight: 700; color: var(--brand); }
+
+.net { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.net .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+.net[data-online="false"] .dot { background: var(--bad); }
+.net[data-online="false"] { color: var(--bad); }
+
+.lang { display: inline-flex; gap: 4px; }
+.chip { min-height: 36px; padding: 0 10px; }
+.chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-text); }
+
+.nav { display: flex; gap: 8px; margin-left: auto; }
+
+main { max-width: 720px; margin: 0 auto; padding: 16px; }
+.screen h1 { font-size: 1.4rem; margin: 0 0 12px; }
+.empty { color: var(--muted); }
+
+.hint { margin: 0 0 4px; color: var(--muted); }
+.amount { display: block; font-size: 2.5rem; font-weight: 700; margin-bottom: 16px; font-variant-numeric: tabular-nums; }
+.amount .unit { font-size: 1.25rem; color: var(--muted); }
+
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.key { min-height: var(--key-height); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+
+.register-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 8px; }
+.register-actions button { min-height: var(--key-height); }
+
+.settings { display: grid; gap: 14px; }
+.settings label { display: grid; gap: 4px; }
+.settings input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.settings .switch { display: flex; align-items: center; gap: 8px; }
+.settings .switch input { width: 22px; height: 22px; }
+.settings dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.settings dd { margin: 0; }
+.message { min-height: 1.5em; margin: 0; color: var(--bad); font-weight: 600; }
+
+@media (min-width: 768px) {
+  :root { --key-height: 72px; }
+  .key { font-size: 1.75rem; }
+}

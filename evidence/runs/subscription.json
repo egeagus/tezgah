@@ -1,0 +1,1002 @@
+{
+  "instance": "evidence",
+  "contractId": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+  "plan": {
+    "merchant": "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "amount": "10000000",
+    "interval": 300,
+    "retry_delays": [
+      300,
+      600,
+      1200
+    ],
+    "grace": 300
+  },
+  "accounts": {
+    "merchant": "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+    "fee": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+    "sub1": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3",
+    "sub2": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX",
+    "sub3": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK",
+    "sub4": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L"
+  },
+  "steps": [
+    {
+      "step": "deploy",
+      "hash": "6bf2d1c4d77c378c5fce07e2f9fd4390a66f8aebb1b68d5a7cef8cf35edf52cb",
+      "ledger": 6128904,
+      "closeTime": "2026-12-07T18:29:29Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [],
+      "reads": {
+        "plan": {
+          "amount": "10000000",
+          "grace": "300",
+          "interval": "300",
+          "merchant": "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+          "retry_delays": [
+            "300",
+            "600",
+            "1200"
+          ],
+          "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+        }
+      },
+      "detail": {
+        "uploadTx": "f5ae88092bbd8f410ba011e6bdb0ea8b92ba65638abf85a44ba1bae853524458",
+        "wasmHash": "bd69f3b7d8af1940adf2421d67130a508f1d172b7e9844979fe76f37f8eb590f"
+      }
+    },
+    {
+      "step": "sub1.subscribe",
+      "hash": "d2658f70c946635ce231bfcc541374fba3cb38b3a4819257387f417350dca766",
+      "ledger": 6130370,
+      "closeTime": "2026-12-07T20:31:39Z",
+      "status": "SUCCESS",
+      "signer": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3",
+      "events": [],
+      "id": 1,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675499",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      }
+    },
+    {
+      "step": "sub1.approve",
+      "hash": "3baeff284a1fc91a9c3b5de3c4140cac6d44e784eb7c14f704fafa5e48c5c053",
+      "ledger": 6130371,
+      "closeTime": "2026-12-07T20:31:44Z",
+      "status": "SUCCESS",
+      "signer": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "approve",
+            "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3",
+            "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": [
+            "120000000",
+            6147650
+          ]
+        }
+      ],
+      "id": 1,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675499",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      }
+    },
+    {
+      "step": "sub1.charge",
+      "hash": "2b0e198a55bd5b06d87f5dc1b6fcd2fc7fd9836af9a84cf2fd90a1e67c27beea",
+      "ledger": 6130372,
+      "closeTime": "2026-12-07T20:31:49Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "transfer",
+            "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3",
+            "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": "10000000"
+        },
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charged",
+            "1"
+          ],
+          "data": {
+            "id": "1",
+            "state": "Active",
+            "amount": "10000000",
+            "reason": null,
+            "failures": 0,
+            "paid_until": "1796675809",
+            "next_retry_at": "1796675809"
+          },
+          "name": "Charged",
+          "keys": [
+            "amount",
+            "failures",
+            "next_retry_at",
+            "paid_until",
+            "reason",
+            "state"
+          ]
+        }
+      ],
+      "id": 1,
+      "reads": {
+        "status": "Active",
+        "is_entitled": true,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675809",
+          "paid_until": "1796675809",
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAMAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAAEAAAAAQAAAABgW7DIhyqBe0spWtN2ZblIQ8WpX4LTLhLmpvv1npVN6wAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAAAQAAAACP1aGKRjpX/wvXtdUgUh54WDqVkiSuNgiPeMaHNF2Z7wAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAJQWxsb3dhbmNlAAAAAAAAEQAAAAEAAAACAAAADwAAAARmcm9tAAAAEgAAAAAAAAAAj9WhikY6V/8L17XVIFIeeFg6lZIkrjYIj3jGhzRdme8AAAAPAAAAB3NwZW5kZXIAAAAAEgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAAAAAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAEAAAAAEAAAACAAAADwAAAANTdWIAAAAABQAAAAAAAAABAAAAAQARGhQAAADoAAADVAAAAAAAAIHZ"
+    },
+    {
+      "step": "refuse.too-early",
+      "hash": "366d21cb59da59ee5044b54eda9611e9dfa97cc90a2bef8f25bf8002fa921d41",
+      "ledger": 6130373,
+      "closeTime": "2026-12-07T20:31:54Z",
+      "status": "FAILED",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [],
+      "id": 1,
+      "reads": {
+        "status": "Active",
+        "is_entitled": true,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675809",
+          "paid_until": "1796675809",
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "contractError": 2,
+      "feeCharged": "9866"
+    },
+    {
+      "step": "sub2.subscribe",
+      "hash": "302cda12699f56dd70956781f5d21119f184c6dfff459e83d7a7bd5b8c5a7bda",
+      "ledger": 6130374,
+      "closeTime": "2026-12-07T20:31:59Z",
+      "status": "SUCCESS",
+      "signer": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX",
+      "events": [],
+      "id": 2,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675519",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX"
+        }
+      }
+    },
+    {
+      "step": "sub2.approve",
+      "hash": "405f0a102e0e02473725137365f37ec477d8941a42770b2199021314b676fbd0",
+      "ledger": 6130375,
+      "closeTime": "2026-12-07T20:32:04Z",
+      "status": "SUCCESS",
+      "signer": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "approve",
+            "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX",
+            "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": [
+            "120000000",
+            6147654
+          ]
+        }
+      ],
+      "id": 2,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675519",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX"
+        }
+      }
+    },
+    {
+      "step": "sub2.charge",
+      "hash": "d8fdfca6e8dc08a351dffa58eb4c99120896b24539d65af5f174ed312f9e0113",
+      "ledger": 6130376,
+      "closeTime": "2026-12-07T20:32:09Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "transfer",
+            "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX",
+            "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": "10000000"
+        },
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charged",
+            "2"
+          ],
+          "data": {
+            "id": "2",
+            "state": "Active",
+            "amount": "10000000",
+            "reason": null,
+            "failures": 0,
+            "paid_until": "1796675829",
+            "next_retry_at": "1796675829"
+          },
+          "name": "Charged",
+          "keys": [
+            "amount",
+            "failures",
+            "next_retry_at",
+            "paid_until",
+            "reason",
+            "state"
+          ]
+        }
+      ],
+      "id": 2,
+      "reads": {
+        "status": "Active",
+        "is_entitled": true,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675829",
+          "paid_until": "1796675829",
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAMAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAAEAAAAAQAAAABgW7DIhyqBe0spWtN2ZblIQ8WpX4LTLhLmpvv1npVN6wAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAAAQAAAADJiU1URiOPuD/Na8cEBjsqRHJIisTZkoAV/XGk/NOWWAAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAJQWxsb3dhbmNlAAAAAAAAEQAAAAEAAAACAAAADwAAAARmcm9tAAAAEgAAAAAAAAAAyYlNVEYjj7g/zWvHBAY7KkRySIrE2ZKAFf1xpPzTllgAAAAPAAAAB3NwZW5kZXIAAAAAEgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAAAAAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAEAAAAAEAAAACAAAADwAAAANTdWIAAAAABQAAAAAAAAACAAAAAQARGhQAAADoAAADVAAAAAAAAIHZ"
+    },
+    {
+      "step": "sub2.revoke",
+      "hash": "fb6c024354b21552f4b4bebae7099819cef789df30a395a41c1789ebb35d7a52",
+      "ledger": 6130377,
+      "closeTime": "2026-12-07T20:32:14Z",
+      "status": "SUCCESS",
+      "signer": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "approve",
+            "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX",
+            "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": [
+            "0",
+            6147656
+          ]
+        }
+      ],
+      "id": 2,
+      "reads": {
+        "status": "Active",
+        "is_entitled": true,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675829",
+          "paid_until": "1796675829",
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX"
+        }
+      }
+    },
+    {
+      "step": "sub3.subscribe",
+      "hash": "06782a4713f21bc1dd0924e9e525d822ac0c50175de597f9a99ef9d7ebc6dcd7",
+      "ledger": 6130378,
+      "closeTime": "2026-12-07T20:32:19Z",
+      "status": "SUCCESS",
+      "signer": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK",
+      "events": [],
+      "id": 3,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675539",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK"
+        }
+      }
+    },
+    {
+      "step": "sub3.approve",
+      "hash": "4593fe12de58ac5380f8697f282955f43cdde2e16032a758616de00a3f053ab8",
+      "ledger": 6130379,
+      "closeTime": "2026-12-07T20:32:24Z",
+      "status": "SUCCESS",
+      "signer": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "approve",
+            "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK",
+            "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": [
+            "120000000",
+            6147658
+          ]
+        }
+      ],
+      "id": 3,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675539",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK"
+        }
+      }
+    },
+    {
+      "step": "sub3.charge",
+      "hash": "f53ee8c13e3e755589429f6e384a2523484720fabb6aece80b954ba46d27993b",
+      "ledger": 6130380,
+      "closeTime": "2026-12-07T20:32:29Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "transfer",
+            "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK",
+            "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": "10000000"
+        },
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charged",
+            "3"
+          ],
+          "data": {
+            "id": "3",
+            "state": "Active",
+            "amount": "10000000",
+            "reason": null,
+            "failures": 0,
+            "paid_until": "1796675849",
+            "next_retry_at": "1796675849"
+          },
+          "name": "Charged",
+          "keys": [
+            "amount",
+            "failures",
+            "next_retry_at",
+            "paid_until",
+            "reason",
+            "state"
+          ]
+        }
+      ],
+      "id": 3,
+      "reads": {
+        "status": "Active",
+        "is_entitled": true,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675849",
+          "paid_until": "1796675849",
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAMAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAAEAAAAAQAAAABgW7DIhyqBe0spWtN2ZblIQ8WpX4LTLhLmpvv1npVN6wAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAAAQAAAADR+f4W44EljUfyMJ/yx8AwilHVNxl7MjkYRhi9qGotnwAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAJQWxsb3dhbmNlAAAAAAAAEQAAAAEAAAACAAAADwAAAARmcm9tAAAAEgAAAAAAAAAA0fn+FuOBJY1H8jCf8sfAMIpR1TcZezI5GEYYvahqLZ8AAAAPAAAAB3NwZW5kZXIAAAAAEgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAAAAAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAEAAAAAEAAAACAAAADwAAAANTdWIAAAAABQAAAAAAAAADAAAAAQARGhQAAADoAAADVAAAAAAAAIHZ"
+    },
+    {
+      "step": "sub3.offer",
+      "hash": "b11418a593eb4ceb8e9012c0f4680356216c942da434d65d5328dd9aad91a6e9",
+      "ledger": 6130381,
+      "closeTime": "2026-12-07T20:32:34Z",
+      "status": "SUCCESS",
+      "signer": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK",
+      "events": [],
+      "detail": {
+        "offerId": "1135759",
+        "amount": "1.0000000"
+      },
+      "id": 3,
+      "reads": {
+        "status": "Active",
+        "is_entitled": true,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675849",
+          "paid_until": "1796675849",
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK"
+        }
+      }
+    },
+    {
+      "step": "sub4.subscribe",
+      "hash": "fabac9ee113e4a1df56657f949e07ab9045ab07116cca05ee727b253d28362d2",
+      "ledger": 6130382,
+      "closeTime": "2026-12-07T20:32:39Z",
+      "status": "SUCCESS",
+      "signer": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L",
+      "events": [],
+      "id": 4,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675559",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L"
+        }
+      }
+    },
+    {
+      "step": "sub4.approve",
+      "hash": "15761c0b979b6ecf3704881bf1a0347a97271839925e79dd8327fa07b880fb3e",
+      "ledger": 6130383,
+      "closeTime": "2026-12-07T20:32:44Z",
+      "status": "SUCCESS",
+      "signer": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "approve",
+            "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L",
+            "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": [
+            "120000000",
+            6147662
+          ]
+        }
+      ],
+      "id": 4,
+      "reads": {
+        "status": "Active",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675559",
+          "paid_until": null,
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L"
+        }
+      }
+    },
+    {
+      "step": "sub4.charge",
+      "hash": "11dda395d48c2f3f4ede143598a566d3dce226588dcd9600590b7d585d2fe1da",
+      "ledger": 6130384,
+      "closeTime": "2026-12-07T20:32:49Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+          "topics": [
+            "transfer",
+            "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L",
+            "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+            "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+          ],
+          "data": "10000000"
+        },
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charged",
+            "4"
+          ],
+          "data": {
+            "id": "4",
+            "state": "Active",
+            "amount": "10000000",
+            "reason": null,
+            "failures": 0,
+            "paid_until": "1796675869",
+            "next_retry_at": "1796675869"
+          },
+          "name": "Charged",
+          "keys": [
+            "amount",
+            "failures",
+            "next_retry_at",
+            "paid_until",
+            "reason",
+            "state"
+          ]
+        }
+      ],
+      "id": 4,
+      "reads": {
+        "status": "Active",
+        "is_entitled": true,
+        "get": {
+          "failures": 0,
+          "next_charge_at": "1796675869",
+          "paid_until": "1796675869",
+          "reason": null,
+          "state": "Active",
+          "subscriber": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAMAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAAEAAAAAQAAAABYNNXzjIuj2gaviVs+KqgK7sZu71lXdlKdE8SzWMwDFgAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAAAQAAAABgW7DIhyqBe0spWtN2ZblIQ8WpX4LTLhLmpvv1npVN6wAAAAFVU0RDAAAAAEI+fQXy7K+/7BkrIVo/G+lq7bjY5wJUq+NBPgIH3layAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAJQWxsb3dhbmNlAAAAAAAAEQAAAAEAAAACAAAADwAAAARmcm9tAAAAEgAAAAAAAAAAWDTV84yLo9oGr4lbPiqoCu7Gbu9ZV3ZSnRPEs1jMAxYAAAAPAAAAB3NwZW5kZXIAAAAAEgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAAAAAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAEAAAAAEAAAACAAAADwAAAANTdWIAAAAABQAAAAAAAAAEAAAAAQARF5gAAADoAAADVAAAAAAAAIHZ"
+    },
+    {
+      "step": "sub4.cancel",
+      "hash": "30fbeaa8f012fe6466c51cc36a0ba40cbdbf4b9d2b33d19a547b2fdcf5961057",
+      "ledger": 6130385,
+      "closeTime": "2026-12-07T20:32:54Z",
+      "status": "SUCCESS",
+      "signer": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "canceled",
+            "4"
+          ],
+          "data": {
+            "id": "4",
+            "state": "Canceled",
+            "reason": "BySubscriber",
+            "failures": 0,
+            "next_retry_at": null
+          },
+          "name": "Canceled",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state"
+          ]
+        }
+      ],
+      "id": 4,
+      "reads": {
+        "status": "Canceled",
+        "is_entitled": false,
+        "get": {
+          "failures": 0,
+          "next_charge_at": null,
+          "paid_until": "1796675869",
+          "reason": "BySubscriber",
+          "state": "Canceled",
+          "subscriber": "GBMDJVPTRSF2HWQGV6EVWPRKVAFO5RTO55MVO5SSTUJ4JM2YZQBRNP7L"
+        }
+      }
+    },
+    {
+      "step": "sub1.past-due-1",
+      "hash": "aeb945949e1d173b018a81bf3db47cb174726c90786fc83832fa6843ad53f41a",
+      "ledger": 6130433,
+      "closeTime": "2026-12-07T20:36:54Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charge_failed",
+            "1"
+          ],
+          "data": {
+            "id": "1",
+            "state": "PastDue",
+            "reason": "InsufficientBalance",
+            "failures": 1,
+            "next_retry_at": "1796676114",
+            "token_error": null
+          },
+          "name": "ChargeFailed",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state",
+            "token_error"
+          ]
+        }
+      ],
+      "id": 1,
+      "reads": {
+        "status": "PastDue",
+        "is_entitled": true,
+        "get": {
+          "failures": 1,
+          "next_charge_at": "1796676114",
+          "paid_until": "1796675809",
+          "reason": "InsufficientBalance",
+          "state": "PastDue",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAQAAAABAAAAAI/VoYpGOlf/C9e11SBSHnhYOpWSJK42CI94xoc0XZnvAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAABAAAABgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAABAAAAABAAAAAgAAAA8AAAADU3ViAAAAAAUAAAAAAAAAAQAAAAEADM0sAAAAdAAAAWgAAAAAAAFUCA=="
+    },
+    {
+      "step": "sub2.charge-failed",
+      "hash": "ecd894ecee373667d34f62ce3e5edb2cac59acac56206f3ce9cb4cfa9a166bc3",
+      "ledger": 6130437,
+      "closeTime": "2026-12-07T20:37:14Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charge_failed",
+            "2"
+          ],
+          "data": {
+            "id": "2",
+            "state": "PastDue",
+            "reason": "AllowanceUnavailable",
+            "failures": 1,
+            "next_retry_at": "1796676134",
+            "token_error": null
+          },
+          "name": "ChargeFailed",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state",
+            "token_error"
+          ]
+        }
+      ],
+      "id": 2,
+      "reads": {
+        "status": "PastDue",
+        "is_entitled": true,
+        "get": {
+          "failures": 1,
+          "next_charge_at": "1796676134",
+          "paid_until": "1796675829",
+          "reason": "AllowanceUnavailable",
+          "state": "PastDue",
+          "subscriber": "GDEYSTKUIYRY7OB7ZVV4OBAGHMVEI4SIRLCNTEUACX6XDJH42OLFQJZX"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAUAAAABAAAAAMmJTVRGI4+4P81rxwQGOypEckiKxNmSgBX9caT805ZYAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAEAAAAAEAAAACAAAADwAAAAlBbGxvd2FuY2UAAAAAAAARAAAAAQAAAAIAAAAPAAAABGZyb20AAAASAAAAAAAAAADJiU1URiOPuD/Na8cEBjsqRHJIisTZkoAV/XGk/NOWWAAAAA8AAAAHc3BlbmRlcgAAAAASAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAAAAAAAYAAAABUEXNXsBymnaP1a0CUFhS308Cjc6DDlrFIgm6SEg7LwEAAAAUAAAAAQAAAAYAAAABxl7qDx38YnrJF7Tm2iEmB/CdGaWwUhzUIHK47xVt5a8AAAAUAAAAAQAAAAe9afO32K8ZQK3yQh1nEwpQjx0XK36YRJef5283+OtZDwAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAEAAAAAEAAAACAAAADwAAAANTdWIAAAAABQAAAAAAAAACAAAAAQAOXxYAAAB0AAABaAAAAAAAAVXc"
+    },
+    {
+      "step": "sub3.charge-failed",
+      "hash": "f79caeea74857e5f846ee683abd4ef83e84f475c6d3a0d1b2b1561a02c474038",
+      "ledger": 6130441,
+      "closeTime": "2026-12-07T20:37:34Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charge_failed",
+            "3"
+          ],
+          "data": {
+            "id": "3",
+            "state": "PastDue",
+            "reason": "TransferFailed",
+            "failures": 1,
+            "next_retry_at": "1796676154",
+            "token_error": 10
+          },
+          "name": "ChargeFailed",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state",
+            "token_error"
+          ]
+        }
+      ],
+      "id": 3,
+      "reads": {
+        "status": "PastDue",
+        "is_entitled": true,
+        "get": {
+          "failures": 1,
+          "next_charge_at": "1796676154",
+          "paid_until": "1796675849",
+          "reason": "TransferFailed",
+          "state": "PastDue",
+          "subscriber": "GDI7T7QW4OASLDKH6IYJ74WHYAYIUUOVG4MXWMRZDBDBRPNINIWZ6LFK"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAQAAAABAAAAANH5/hbjgSWNR/Iwn/LHwDCKUdU3GXsyORhGGL2oai2fAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAACAAAABgAAAAFQRc1ewHKado/VrQJQWFLfTwKNzoMOWsUiCbpISDsvAQAAABAAAAABAAAAAgAAAA8AAAAJQWxsb3dhbmNlAAAAAAAAEQAAAAEAAAACAAAADwAAAARmcm9tAAAAEgAAAAAAAAAA0fn+FuOBJY1H8jCf8sfAMIpR1TcZezI5GEYYvahqLZ8AAAAPAAAAB3NwZW5kZXIAAAAAEgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAAAAAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAEAAAAAEAAAACAAAADwAAAANTdWIAAAAABQAAAAAAAAADAAAAAQAQf7EAAACIAAACjAAAAAAAATnu"
+    },
+    {
+      "step": "sub1.past-due-2",
+      "hash": "4cd56089f85d40106646c0250f68a077fe3995346c9b00106c16bef98506af94",
+      "ledger": 6130494,
+      "closeTime": "2026-12-07T20:41:59Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charge_failed",
+            "1"
+          ],
+          "data": {
+            "id": "1",
+            "state": "PastDue",
+            "reason": "InsufficientBalance",
+            "failures": 2,
+            "next_retry_at": "1796676719",
+            "token_error": null
+          },
+          "name": "ChargeFailed",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state",
+            "token_error"
+          ]
+        }
+      ],
+      "id": 1,
+      "reads": {
+        "status": "PastDue",
+        "is_entitled": false,
+        "get": {
+          "failures": 2,
+          "next_charge_at": "1796676719",
+          "paid_until": "1796675809",
+          "reason": "InsufficientBalance",
+          "state": "PastDue",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAQAAAABAAAAAI/VoYpGOlf/C9e11SBSHnhYOpWSJK42CI94xoc0XZnvAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAABAAAABgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAABAAAAABAAAAAgAAAA8AAAADU3ViAAAAAAUAAAAAAAAAAQAAAAEADOqkAAAAdAAAAWgAAAAAAAAmtw=="
+    },
+    {
+      "step": "sub1.past-due-3",
+      "hash": "aee3d1ebb070290e425878b47df62dea92bd7cf893cc93cebc4f1fabb0dbab41",
+      "ledger": 6130615,
+      "closeTime": "2026-12-07T20:52:04Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charge_failed",
+            "1"
+          ],
+          "data": {
+            "id": "1",
+            "state": "PastDue",
+            "reason": "InsufficientBalance",
+            "failures": 3,
+            "next_retry_at": "1796677924",
+            "token_error": null
+          },
+          "name": "ChargeFailed",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state",
+            "token_error"
+          ]
+        }
+      ],
+      "id": 1,
+      "reads": {
+        "status": "PastDue",
+        "is_entitled": false,
+        "get": {
+          "failures": 3,
+          "next_charge_at": "1796677924",
+          "paid_until": "1796675809",
+          "reason": "InsufficientBalance",
+          "state": "PastDue",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAQAAAABAAAAAI/VoYpGOlf/C9e11SBSHnhYOpWSJK42CI94xoc0XZnvAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAABAAAABgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAABAAAAABAAAAAgAAAA8AAAADU3ViAAAAAAUAAAAAAAAAAQAAAAEADOqkAAAAdAAAAWgAAAAAAAAmtw=="
+    },
+    {
+      "step": "sub1.past-due-4",
+      "hash": "d1d0450798e427b3b9a5719343b2901706a143999aa5e528f6a11ff1fab2686e",
+      "ledger": 6130856,
+      "closeTime": "2026-12-07T21:12:09Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "charge_failed",
+            "1"
+          ],
+          "data": {
+            "id": "1",
+            "state": "PastDue",
+            "reason": "InsufficientBalance",
+            "failures": 4,
+            "next_retry_at": null,
+            "token_error": null
+          },
+          "name": "ChargeFailed",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state",
+            "token_error"
+          ]
+        }
+      ],
+      "id": 1,
+      "reads": {
+        "status": "Expired",
+        "is_entitled": false,
+        "get": {
+          "failures": 4,
+          "next_charge_at": null,
+          "paid_until": "1796675809",
+          "reason": "InsufficientBalance",
+          "state": "PastDue",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAQAAAABAAAAAI/VoYpGOlf/C9e11SBSHnhYOpWSJK42CI94xoc0XZnvAAAAAVVTREMAAAAAQj59BfLsr7/sGSshWj8b6WrtuNjnAlSr40E+AgfeVrIAAAAGAAAAAVBFzV7Acpp2j9WtAlBYUt9PAo3Ogw5axSIJukhIOy8BAAAAFAAAAAEAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAABAAAABgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAABAAAAABAAAAAgAAAA8AAAADU3ViAAAAAAUAAAAAAAAAAQAAAAEADOLeAAAAdAAAAWAAAAAAAAAmnQ=="
+    },
+    {
+      "step": "sub1.sweep",
+      "hash": "10d015dcc8ae119a6007627298a695e60cf2238cd347171274e79204368f11c5",
+      "ledger": 6130857,
+      "closeTime": "2026-12-07T21:12:14Z",
+      "status": "SUCCESS",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [
+        {
+          "contract": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+          "topics": [
+            "canceled",
+            "1"
+          ],
+          "data": {
+            "id": "1",
+            "state": "Canceled",
+            "reason": "InsufficientBalance",
+            "failures": 4,
+            "next_retry_at": null
+          },
+          "name": "Canceled",
+          "keys": [
+            "failures",
+            "next_retry_at",
+            "reason",
+            "state"
+          ]
+        }
+      ],
+      "id": 1,
+      "reads": {
+        "status": "Canceled",
+        "is_entitled": false,
+        "get": {
+          "failures": 4,
+          "next_charge_at": null,
+          "paid_until": "1796675809",
+          "reason": "InsufficientBalance",
+          "state": "Canceled",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "sorobanData": "AAAAAAAAAAIAAAAGAAAAAcZe6g8d/GJ6yRe05tohJgfwnRmlsFIc1CByuO8VbeWvAAAAFAAAAAEAAAAHvWnzt9ivGUCt8kIdZxMKUI8dFyt+mESXn+dvN/jrWQ8AAAABAAAABgAAAAHGXuoPHfxieskXtObaISYH8J0ZpbBSHNQgcrjvFW3lrwAAABAAAAABAAAAAgAAAA8AAAADU3ViAAAAAAUAAAAAAAAAAQAAAAEACzzhAAAAAAAAAWAAAAAAAAAh3A=="
+    },
+    {
+      "step": "refuse.after-canceled",
+      "hash": "a35414cb064296175bfd7681218e2c79d6eca7aab619d014a98ee142b54035f8",
+      "ledger": 6130858,
+      "closeTime": "2026-12-07T21:12:19Z",
+      "status": "FAILED",
+      "signer": "GBAV6PS2V7GHNX6SQVFWUTKJVZBUBBDO55DB5EE2LRE6QK7STLI2BUTH",
+      "events": [],
+      "id": 1,
+      "reads": {
+        "status": "Canceled",
+        "is_entitled": false,
+        "get": {
+          "failures": 4,
+          "next_charge_at": null,
+          "paid_until": "1796675809",
+          "reason": "InsufficientBalance",
+          "state": "Canceled",
+          "subscriber": "GCH5LIMKIY5FP7YL2625KICSDZ4FQOUVSISK4NQIR54MNBZULWM66OU3"
+        }
+      },
+      "contractError": 3,
+      "feeCharged": "4395"
+    }
+  ]
+}

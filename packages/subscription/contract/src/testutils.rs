@@ -1,7 +1,7 @@
 //! Test-only ledger helpers.
 extern crate std;
 
-use soroban_sdk::{testutils::Ledger as _, xdr, Address, Env, TryIntoVal};
+use soroban_sdk::{contract, contractimpl, testutils::Ledger as _, xdr, Address, Env, TryIntoVal};
 use std::rc::Rc;
 
 /// Sets the ledger to testnet-like values. The test defaults (sequence 0, timestamp 0,
@@ -54,4 +54,31 @@ pub fn g_account(env: &Env, seed: u8) -> Address {
     xdr::ScAddress::Account(account_id)
         .try_into_val(env)
         .unwrap()
+}
+
+/// A test-only token whose balance and allowance always cover a charge and whose
+/// `transfer_from` fails with an untyped `panic!`. The host turns that into an error that is not
+/// of the Contract type, so it carries no token error code.
+#[contract]
+pub struct PanickingToken;
+
+#[contractimpl]
+impl PanickingToken {
+    pub fn balance(_env: Env, _id: Address) -> i128 {
+        i128::MAX
+    }
+
+    pub fn allowance(_env: Env, _from: Address, _spender: Address) -> i128 {
+        i128::MAX
+    }
+
+    pub fn transfer_from(
+        _env: Env,
+        _spender: Address,
+        _from: Address,
+        _to: Address,
+        _amount: i128,
+    ) {
+        panic!("transfer_from always fails");
+    }
 }

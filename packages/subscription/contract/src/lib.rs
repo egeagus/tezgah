@@ -5,7 +5,8 @@
 //! and never changes: there is no admin, no setter and no upgrade entry point. A fix ships as a
 //! new deployment and subscribers approve again.
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, panic_with_error, xdr::r#const as spec,
+    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
+    xdr::{r#const as spec, ScErrorType},
     Address, ConversionError, Env, EnvBase, MapObject, SpecName, SpecTypeDef, TryFromVal,
     TryIntoVal, Val, Vec,
 };
@@ -209,6 +210,60 @@ enum DataKey {
     Sub(u64),
 }
 
+// Every recorded success, failure and cancellation emits exactly one of these events. All three
+// carry `reason`, `failures` and `next_retry_at` under the same keys; `sparse = false` keeps a
+// None in the data map as an explicit void value instead of dropping the key.
+
+/// A successful charge. Void `reason` means success.
+#[contractevent(sparse = false)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Charged {
+    #[topic]
+    pub id: u64,
+    /// Always Active.
+    pub state: State,
+    pub amount: i128,
+    /// Always void.
+    pub reason: Option<Reason>,
+    /// Always 0.
+    pub failures: u32,
+    pub paid_until: u64,
+    /// Always set: the next allowed charge time, landing time plus one interval.
+    pub next_retry_at: Option<u64>,
+}
+
+/// A recorded failed charge.
+#[contractevent(sparse = false)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChargeFailed {
+    #[topic]
+    pub id: u64,
+    /// Always PastDue.
+    pub state: State,
+    /// Always set.
+    pub reason: Option<Reason>,
+    pub failures: u32,
+    /// Void after the last retry: no further attempt.
+    pub next_retry_at: Option<u64>,
+    /// The token's contract error code (10, 11 or 13 on the SAC); set only for TransferFailed.
+    pub token_error: Option<u32>,
+}
+
+/// A cancellation, by the subscriber or after the retries are exhausted and grace is over.
+#[contractevent(sparse = false)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Canceled {
+    #[topic]
+    pub id: u64,
+    /// Always Canceled.
+    pub state: State,
+    /// Always set: BySubscriber, or the reason of the last failure.
+    pub reason: Option<Reason>,
+    pub failures: u32,
+    /// Always void: no further attempt.
+    pub next_retry_at: Option<u64>,
+}
+
 // TTL policy: every write extends the subscription entry and the instance. 5 s ledgers on testnet.
 const DAY_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
@@ -270,6 +325,22 @@ fn derived_status(p: &Plan, s: &Subscription, now: u64) -> Status {
     }
 }
 
+/// Dunning cancellation: keeps the last failure's reason and the failure count.
+fn write_canceled(env: &Env, id: u64, mut s: Subscription) {
+    s.state = State::Canceled;
+    s.next_charge_at = None;
+    debug_assert!(s.reason.is_some()); // PastDue always has a reason
+    save(env, id, &s);
+    Canceled {
+        id,
+        state: s.state,
+        reason: s.reason,
+        failures: s.failures,
+        next_retry_at: None,
+    }
+    .publish(env);
+}
+
 #[contract]
 pub struct SubscriptionContract;
 
@@ -325,6 +396,91 @@ impl SubscriptionContract {
             },
         );
         id
+    }
+
+    /// Anyone can call it; it needs no signature. Moves exactly the plan amount from the
+    /// subscriber to the plan merchant when both the balance and the allowance cover it, and
+    /// records a failure otherwise. A recorded failure is a successful call.
+    pub fn charge(env: Env, id: u64) -> Result<(), SubscriptionError> {
+        let p = plan(&env);
+        let mut s = load(&env, id)?;
+        if s.state == State::Canceled {
+            return Err(SubscriptionError::AlreadyCanceled);
+        }
+        let now = now(&env);
+        if cancel_due(&p, &s, now) {
+            write_canceled(&env, id, s);
+            return Ok(());
+        }
+        match s.next_charge_at {
+            // Retries exhausted while grace still runs (only plans whose grace outlasts them).
+            None => return Err(SubscriptionError::TooEarly),
+            Some(t) if now < t => return Err(SubscriptionError::TooEarly),
+            _ => {}
+        }
+
+        let token = token::TokenClient::new(&env, &p.token);
+        let me = env.current_contract_address();
+        // The SAC's balance() fails (#13) for an account without a trustline: that reads as 0.
+        let balance = match token.try_balance(&s.subscriber) {
+            Ok(Ok(b)) => b,
+            _ => 0,
+        };
+        let outcome = if balance < p.amount {
+            Err((Reason::InsufficientBalance, None))
+        } else if token.allowance(&s.subscriber, &me) < p.amount {
+            // Missing, short, expired or revoked: all read below the amount.
+            Err((Reason::AllowanceUnavailable, None))
+        } else {
+            match token.try_transfer_from(&me, &s.subscriber, &p.merchant, &p.amount) {
+                Ok(Ok(())) => Ok(()),
+                // Only a token contract error carries a code; the token's state is rolled back.
+                Err(Ok(e)) if e.is_type(ScErrorType::Contract) => {
+                    Err((Reason::TransferFailed, Some(e.get_code())))
+                }
+                Err(_) | Ok(Err(_)) => Err((Reason::TransferFailed, None)),
+            }
+        };
+
+        match outcome {
+            Ok(()) => {
+                // One period starting when it lands, never from the old paid_until.
+                s.state = State::Active;
+                s.failures = 0;
+                s.reason = None;
+                s.paid_until = Some(now + p.interval);
+                s.next_charge_at = Some(now + p.interval);
+                save(&env, id, &s);
+                Charged {
+                    id,
+                    state: s.state,
+                    amount: p.amount,
+                    reason: None,
+                    failures: 0,
+                    paid_until: now + p.interval,
+                    next_retry_at: s.next_charge_at,
+                }
+                .publish(&env);
+            }
+            Err((reason, token_error)) => {
+                s.state = State::PastDue;
+                s.failures += 1;
+                s.reason = Some(reason);
+                // None after the last retry.
+                s.next_charge_at = p.retry_delays.get(s.failures - 1).map(|d| now + d);
+                save(&env, id, &s);
+                ChargeFailed {
+                    id,
+                    state: s.state,
+                    reason: s.reason,
+                    failures: s.failures,
+                    next_retry_at: s.next_charge_at,
+                    token_error,
+                }
+                .publish(&env);
+            }
+        }
+        Ok(())
     }
 
     /// Read-only. True while not Canceled and before the end of the paid period plus grace.

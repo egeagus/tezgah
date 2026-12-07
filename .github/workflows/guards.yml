@@ -13,24 +13,49 @@
 # workflow, and disarming the guards should require a visible edit to this file
 # rather than the silent absence of a variable.
 #
-# THE SCAFFOLD STATE IS RED, DELIBERATELY. No source tree, no lockfile and no
-# packages exist at submission, so these jobs fail until Week 1 lands them. The
-# guards are supposed to fail when there is nothing to guard; the alternative is
-# a green tick that means nothing. Setting TEZGAH_BUILD_STARTED to "0" is the
-# only way to get the pre-build SKIP back, and it is not used here.
+# RED UNTIL THE CODE AND ITS TESTNET INPUTS EXIST, DELIBERATELY. A guard fails
+# when there is nothing to guard: no source files, no package to pack, no
+# no-custody test under tests/, or no testnet secrets to run it with. The
+# alternative is a green tick that means nothing. Setting TEZGAH_BUILD_STARTED to
+# "0" is the only way to get the pre-build SKIP back, and it is not used here.
+#
+# TOOLCHAIN. Node comes from .nvmrc (24) and pnpm from the root package.json
+# "packageManager" field; the lockfile is installed frozen. The no-custody
+# integration test lives in tests/ and runs against public testnet with the
+# test secrets and variables mapped into that one step's env, and nowhere else.
+#
+# EVERY STEP RUNS UNDER `shell: bash`, set both as the workflow default and on
+# each guard step. GitHub's unspecified run shell is `bash -e {0}`, without
+# pipefail, so `guard ... | tee guard.log` would exit 0 even when the guard
+# printed FAIL. `shell: bash` is `bash --noprofile --norc -eo pipefail {0}`: the
+# step fails exactly when the guard fails.
+#
+# SUMMARY AND REPORT. The guard jobs do not write the run summary. Each renders a
+# one-line fragment with scripts/guard-summary.sh and uploads it; the
+# guards-report job assembles the fragments into a single three-row table,
+# writes it to this run's summary page, and uploads it as guards-report.md. That
+# step is copied line for line in scripts/test-guards.sh; change both together.
 #
 # The three job names are stable so a reviewer can find them by name in a run:
 # no-server-side-signing, no-custody, and
-# no-signing-in-published-artifact.
+# no-signing-in-published-artifact. guards-report is a reporter, not a fourth
+# check.
 #
 # The scripts are invoked through `bash` rather than executed directly, because
-# two of the four files are mode 644 in the repository.
+# some of them are mode 644 in the repository.
 
 name: guards
 
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash          # bash -eo pipefail: a failing guard behind `| tee` fails the step
 
 env:
   TEZGAH_BUILD_STARTED: "1"
@@ -39,61 +64,135 @@ jobs:
   no-server-side-signing:
     name: no-server-side-signing
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      # `packages` is the Week 1 source layout. It has to be kept in step with
-      # the repository: pointing this at a directory the code does not live in
-      # now fails the job with a named reason instead of passing it, which is
-      # the whole point of the source-file count.
+      - uses: actions/checkout@v7
       - name: Scan the toolkit source for signing calls and key material
-        run: bash scripts/no-server-side-signing.sh packages
+        id: guard
+        shell: bash
+        run: bash scripts/no-server-side-signing.sh packages 2>&1 | tee guard.log
+      - name: Render the result fragment (guards-report writes the run summary)
+        if: always()
+        shell: bash
+        run: bash scripts/guard-summary.sh "${{ steps.guard.outcome }}" guard.log > summary-1-no-server-side-signing.md
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: guard-summary-1-no-server-side-signing, path: summary-1-no-server-side-signing.md }
 
   no-custody:
     name: no-custody
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # SOW: "runs do not overlap". One no-custody run at a time across the repository; later runs
+    # queue (up to 100) instead of cancelling, and a running one is never cancelled.
+    concurrency:
+      group: tezgah-no-custody-testnet
+      cancel-in-progress: false
+      queue: max
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      # The strong form of this guard RUNS the no-custody integration test, so
-      # the runner needs the toolkit's dependencies installed. Both steps below
-      # are red until Week 1 lands a package.json and a lockfile.
-      - name: Install dependencies
-        run: npm ci
-      # Second argument is the test-directory root; the script defaults to
-      # ./src ./test ./tests, which do not exist in a packages/* layout.
-      #
-      # This job reaches the public testnet: the guard resolves the transaction
-      # hash in the test's receipt against horizon-testnet.stellar.org and fails
-      # on anything but HTTP 200, so a receipt naming a transaction that does not
-      # exist cannot pass. Network egress is required, and a runner that cannot
-      # reach Horizon fails this job rather than skipping the check.
-      - name: Run the no-custody guard (static smell check + integration test)
-        run: bash scripts/no-custody.sh packages packages
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6            # version from package.json "packageManager"
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build the packages the test imports
+        run: pnpm --filter @tezgah/core --filter @tezgah/subscription run build
+      # Reaches public testnet (Horizon + RPC): the guard confirms every receipt the test reports on
+      # horizon-testnet.stellar.org, and a runner that cannot reach it fails this job rather than
+      # skipping the check. Fork pull requests receive no secrets and fail here.
+      - name: Run the no-custody guard (static smell check + testnet integration test)
+        id: guard
+        shell: bash
+        env:
+          NO_CUSTODY_TEST_CMD: pnpm exec vitest run --config tests/vitest.config.ts no-custody
+          TEZGAH_TEST_CUSTOMER_SECRET: ${{ secrets.TEZGAH_TEST_CUSTOMER_SECRET }}
+          TEZGAH_TEST_SUBSCRIBER_SECRET: ${{ secrets.TEZGAH_TEST_SUBSCRIBER_SECRET }}
+          TEZGAH_TEST_FEE_SECRET: ${{ secrets.TEZGAH_TEST_FEE_SECRET }}
+          TEZGAH_TEST_MERCHANT: ${{ vars.TEZGAH_TEST_MERCHANT }}
+          TEZGAH_TEST_CONTRACT: ${{ vars.TEZGAH_TEST_CONTRACT }}
+        run: bash scripts/no-custody.sh packages tests 2>&1 | tee guard.log
+      - name: Render the result fragment (guards-report writes the run summary)
+        if: always()
+        shell: bash
+        run: bash scripts/guard-summary.sh "${{ steps.guard.outcome }}" guard.log > summary-2-no-custody.md
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: guard-summary-2-no-custody, path: summary-2-no-custody.md }
 
   no-signing-in-published-artifact:
     name: no-signing-in-published-artifact
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # ONE PACKAGE PER RUN. The script takes a single package directory, and the
     # three packages are published, so the job is run three times rather than
-    # once at the repository root. A single root run would scan the root
-    # manifest and leave two of the three packages unscanned.
-    # fail-fast is off so one failing package does not hide the verdict on the
-    # other two.
+    # once at the repository root. fail-fast is off so one failing package does
+    # not hide the verdict on the other two.
     strategy:
       fail-fast: false
       matrix:
-        package:
-          - packages/core
-          - packages/pos
-          - packages/subscription
+        include:
+          - { package: ./packages/core,         slug: core,         build: true }
+          - { package: ./packages/pos,          slug: pos,          build: false } # publishes source
+          - { package: ./packages/subscription, slug: subscription, build: true }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Install dependencies
-        run: npm ci
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build the files this package publishes
+        if: matrix.build
+        run: pnpm --filter "${{ matrix.package }}" run build
       - name: Pack ${{ matrix.package }} and scan what would actually be published
-        run: bash scripts/no-signing-in-published-artifact.sh ${{ matrix.package }}
+        id: guard
+        shell: bash
+        run: bash scripts/no-signing-in-published-artifact.sh "${{ matrix.package }}" 2>&1 | tee guard.log
+      - name: Render the result fragment (guards-report writes the run summary)
+        if: always()
+        shell: bash
+        run: bash scripts/guard-summary.sh "${{ steps.guard.outcome }}" guard.log > "summary-3-${{ matrix.slug }}.md"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "guard-summary-3-${{ matrix.slug }}", path: "summary-3-${{ matrix.slug }}.md" }
+
+  guards-report:
+    name: guards-report
+    needs: [no-server-side-signing, no-custody, no-signing-in-published-artifact]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: guard-summary-*, merge-multiple: true, path: fragments }
+      - name: Assemble guards-report.md (the only writer of this run's summary; exactly three rows)
+        shell: bash
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          F=fragments
+          verdict() { if [ -f "$1" ]; then head -n 1 "$1" | cut -f1; else echo "NO RESULT"; fi; }
+          detail()  { if [ -f "$1" ]; then head -n 1 "$1" | cut -f2; else echo "the job did not report"; fi; }
+          A_V="PASS"; A_D=""
+          for s in core pos subscription; do
+            v="$(verdict "$F/summary-3-$s.md")"
+            case "$v" in PASS) ;; FAIL) A_V="FAIL" ;; *) [ "$A_V" = FAIL ] || A_V="NO RESULT" ;; esac
+            A_D="${A_D}@tezgah/$s $v ($(detail "$F/summary-3-$s.md")) · "
+          done
+          {
+            echo "# guards-report"; echo
+            echo "Run: $RUN_URL  "; echo "Commit: $COMMIT  "; echo "Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo
+            echo "| Check | Verdict | What it scanned |"
+            echo "|---|---|---|"
+            echo "| no-server-side-signing (packages/) | $(verdict "$F/summary-1-no-server-side-signing.md") | $(detail "$F/summary-1-no-server-side-signing.md") |"
+            echo "| no-custody (packages/, tests/) | $(verdict "$F/summary-2-no-custody.md") | $(detail "$F/summary-2-no-custody.md") |"
+            echo "| no-signing-in-published-artifact | $A_V | ${A_D% · } |"
+            for f in "$F"/summary-*.md; do
+              if [ -f "$f" ] && [ "$(wc -l < "$f")" -gt 1 ]; then
+                echo; echo "<details><summary>$(basename "$f" .md): last log lines</summary>"; echo; echo '```'; tail -n +2 "$f"; echo '```'; echo "</details>"
+              fi
+            done
+          } > guards-report.md
+          cat guards-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: guards-report, path: guards-report.md }

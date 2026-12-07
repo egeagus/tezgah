@@ -1,0 +1,32 @@
+{
+  "name": "tezgah-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "pnpm --filter @tezgah/core --filter @tezgah/subscription run build",
+    "typecheck": "pnpm -r run typecheck && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:contract": "cargo test --manifest-path packages/subscription/contract/Cargo.toml",
+    "test:testnet": "vitest run --config tests/vitest.config.ts",
+    "guards": "rm -rf packages/pos/dist && bash scripts/no-server-side-signing.sh packages && bash scripts/no-custody.sh packages tests && for p in core pos subscription; do bash scripts/no-signing-in-published-artifact.sh ./packages/$p; done",
+    "ev:setup": "node evidence/setup.ts",
+    "ev:deploy": "node evidence/deploy.ts",
+    "ev:pay": "node evidence/pay.ts",
+    "ev:subscription": "node evidence/subscription.ts",
+    "ev:links": "node evidence/check-links.ts EVIDENCE.md"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/typescript-wallet-sdk": "6.0.0",
+    "@tezgah/core": "workspace:*",
+    "@tezgah/subscription": "workspace:*",
+    "@types/node": "^24",
+    "jsqr": "^1.4.0",
+    "playwright-core": "1.65.2",
+    "typescript": "~5.9.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

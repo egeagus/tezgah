@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The stellar-js 17.5.0 generator imports types without `import type`; with the base's
+    // `true`, tsc 5.9.3 reports TS1484 on the generated code, which is never edited by hand.
+    "verbatimModuleSyntax": false
+  },
+  "include": ["src"]
+}

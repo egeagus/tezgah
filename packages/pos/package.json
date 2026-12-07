@@ -1,0 +1,29 @@
+{
+  "name": "@tezgah/pos",
+  "version": "0.1.0",
+  "description": "Counter app (static PWA): shows a SEP-7 USDC payment QR and confirms the exact order on the device. No Tezgah server. Turkish and English. Stellar testnet.",
+  "license": "MIT",
+  "type": "module",
+  "files": ["index.html", "src", "public", "vite.config.ts", "tsconfig.json", "README.md"],
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@tezgah/core": "workspace:^",
+    "@stellar/typescript-wallet-sdk": "6.0.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "typescript": "~5.9.0",
+    "vite": "8.4.1",
+    "vite-plugin-pwa": "2.0.0"
+  },
+  "publishConfig": { "access": "public" },
+  "repository": { "type": "git", "url": "git+https://github.com/egeagus/tezgah.git", "directory": "packages/pos" },
+  "homepage": "https://github.com/egeagus/tezgah/tree/main/packages/pos#readme"
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@tezgah/core",
+  "version": "0.1.0",
+  "description": "Payment-state library for USDC counter payments on Stellar testnet: creates an order (muxed address or memo), reads the merchant's payments from a Horizon endpoint and decides WAITING, CONFIRMED, UNDERPAID, OVERPAID, WRONG_ASSET or EXPIRED. Holds no key and signs nothing.",
+  "license": "MIT",
+  "type": "module",
+  "files": ["dist", "README.md"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": { "@stellar/stellar-sdk": "^17.5.0" },
+  "publishConfig": { "access": "public" },
+  "repository": { "type": "git", "url": "git+https://github.com/egeagus/tezgah.git", "directory": "packages/core" },
+  "homepage": "https://github.com/egeagus/tezgah/tree/main/packages/core#readme"
+}

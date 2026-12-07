@@ -1,0 +1,26 @@
+{
+  "name": "@tezgah/subscription",
+  "version": "0.1.0",
+  "description": "Soroban dunning contract for USDC subscriptions on Stellar testnet: the deployed WASM and its TypeScript bindings. No admin, no upgrade.",
+  "license": "MIT",
+  "type": "module",
+  "files": ["dist", "wasm", "README.md"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./wasm": "./wasm/tezgah_subscription.wasm",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "contract:test": "cargo test --manifest-path contract/Cargo.toml",
+    "contract:build": "stellar contract build --manifest-path contract/Cargo.toml --locked --out-dir wasm",
+    "bindings": "stellar-js generate --contract-id $TEZGAH_EVIDENCE_CONTRACT --network testnet --output-dir .gen --contract-name tezgah-subscription --overwrite && rm -rf src && cp -R .gen/src src"
+  },
+  "dependencies": { "@stellar/stellar-sdk": "^17.5.0" },
+  "publishConfig": { "access": "public" },
+  "repository": { "type": "git", "url": "git+https://github.com/egeagus/tezgah.git", "directory": "packages/subscription" },
+  "homepage": "https://github.com/egeagus/tezgah/tree/main/packages/subscription#readme"
+}

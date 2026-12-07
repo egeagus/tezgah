@@ -18,8 +18,11 @@ import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
+import { parseSep7Uri, Sep7Pay } from '@stellar/typescript-wallet-sdk';
+import { muxedAddress, NETWORK_PASSPHRASE, USDC_ISSUER } from '@tezgah/core';
+import jsQR from 'jsqr';
 import { chromium } from 'playwright-core';
-import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
+import type { Browser, BrowserContextOptions, Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -91,6 +94,21 @@ async function openApp(options: BrowserContextOptions = {}): Promise<Page> {
   return page;
 }
 
+// Types an amount on the register keypad and creates the order; resolves once the QR is drawn.
+async function createOrderFor(page: Page, keys: readonly string[], createLabel: string): Promise<Locator> {
+  for (const key of keys) await page.locator(`[data-key="${key}"]`).click();
+  await page.getByRole('button', { name: createLabel }).click();
+  const canvas = page.locator('canvas[data-uri]');
+  await canvas.waitFor();
+  return canvas;
+}
+
+function parsePay(uri: string): Sep7Pay {
+  const request = parseSep7Uri(uri);
+  expect(request).toBeInstanceOf(Sep7Pay);
+  return request as Sep7Pay;
+}
+
 describe('pos-e2e', () => {
   it('the interface switches between Turkish and English', async () => {
     const page = await openApp({ locale: 'en-US' });
@@ -142,6 +160,75 @@ describe('pos-e2e', () => {
       await page.reload();
       await page.getByRole('button', { name: 'Ayarlar' }).click();
       expect(await page.locator('input[name="merchant"]').inputValue()).toBe(accounts.evidence.merchant);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('shows a QR for an amount and decodes to the same request', async () => {
+    const page = await openApp({ locale: 'tr-TR' });
+    try {
+      for (const key of ['1', '2', 'decimal', '5', '0']) await page.locator(`[data-key="${key}"]`).click();
+      expect(await page.locator('[data-amount]').textContent()).toBe('12,50');
+      const canvas = await createOrderFor(page, [], 'QR oluştur');
+
+      const uri = (await canvas.getAttribute('data-uri'))!;
+      const orderId = BigInt((await page.locator('[data-order-id]').textContent())!);
+      const request = parsePay(uri);
+      expect(request.destination).toBe(muxedAddress(accounts.ci.merchant, orderId));
+      expect(request.amount).toBe('12.5');
+      expect(request.assetCode).toBe('USDC');
+      expect(request.assetIssuer).toBe(USDC_ISSUER);
+      expect(request.networkPassphrase).toBe(NETWORK_PASSPHRASE);
+
+      // The image itself encodes the same string.
+      const image = await canvas.evaluate((c: HTMLCanvasElement) => {
+        const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+        return { width: data.width, height: data.height, pixels: Array.from(data.data) };
+      });
+      expect(image.width).toBeGreaterThanOrEqual(300);
+      const decoded = jsQR.default(Uint8ClampedArray.from(image.pixels), image.width, image.height);
+      expect(decoded?.data).toBe(uri);
+
+      // "Open in wallet" and "Copy payment request" carry the same request as the QR.
+      expect(await page.locator('[data-request-link]').getAttribute('href')).toBe(uri);
+      expect(await page.locator('[data-request-copy]').getAttribute('data-copy')).toBe(uri);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it('use memo instead switches the device and persists across reload', async () => {
+    const page = await openApp({ locale: 'en-US' });
+    try {
+      const canvas = await createOrderFor(page, ['2'], 'Create QR');
+      const orderId = (await page.locator('[data-order-id]').textContent())!;
+      expect(parsePay((await canvas.getAttribute('data-uri'))!).destination).toBe(muxedAddress(accounts.ci.merchant, BigInt(orderId)));
+
+      // The same order is redrawn as the plain address plus a memo carrying the order id.
+      await page.getByRole('button', { name: 'Wallet rejects the address? Use memo instead' }).click();
+      const memoCanvas = page.locator('canvas[data-uri*="memo_type=MEMO_TEXT"]');
+      await memoCanvas.waitFor();
+      const uri = (await memoCanvas.getAttribute('data-uri'))!;
+      const request = parsePay(uri);
+      expect(request.destination).toBe(accounts.ci.merchant);
+      expect(request.memo).toBe(orderId);
+      expect(request.memoType as string).toBe('MEMO_TEXT');
+      expect(request.amount).toBe('2');
+      expect(await page.locator('[data-order-id]').textContent()).toBe(orderId);
+      expect(await page.locator('[data-request-link]').getAttribute('href')).toBe(uri);
+      expect(await page.locator('[data-request-copy]').getAttribute('data-copy')).toBe(uri);
+      expect(await page.getByRole('button', { name: 'Wallet rejects the address? Use memo instead' }).count()).toBe(0);
+
+      // The device stays in memo mode: after a reload the setting is on and a new order is a memo order.
+      await page.reload();
+      await page.getByRole('button', { name: 'Settings' }).click();
+      expect(await page.locator('input[name="memoMode"]').isChecked()).toBe(true);
+      await page.getByRole('button', { name: 'Register' }).click();
+      const next = parsePay((await (await createOrderFor(page, ['3'], 'Create QR')).getAttribute('data-uri'))!);
+      expect(next.destination).toBe(accounts.ci.merchant);
+      expect(next.memoType as string).toBe('MEMO_TEXT');
+      expect(next.memo).toBe((await page.locator('[data-order-id]').textContent())!);
     } finally {
       await page.context().close();
     }

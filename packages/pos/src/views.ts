@@ -1,9 +1,12 @@
-import { USDC_ISSUER } from '@tezgah/core';
+import { formatAmount, paymentTarget, USDC_CODE, USDC_ISSUER } from '@tezgah/core';
+import type { Order } from '@tezgah/core';
 import { version } from '../package.json';
-import { formatTyped, keypadStroops } from './format.js';
+import { formatMoney, formatTyped, keypadStroops } from './format.js';
 import type { KeypadKey } from './format.js';
 import { getLang, t } from './i18n.js';
 import type { Key, Lang } from './i18n.js';
+import { drawQr } from './qr.js';
+import { paymentUri } from './request.js';
 import type { Settings } from './storage.js';
 
 // The app is one index.html with a header and five <section> screens; only the shown screen is
@@ -23,6 +26,10 @@ export interface Actions {
   go(screen: Screen): void;
   setLang(lang: Lang): void;
   key(key: KeypadKey): void;
+  // Creates the order for the typed amount and opens it. Returns the error to show, or null.
+  create(): Promise<Key | null>;
+  // "Use memo instead": this device switches to memo mode and the open order is shown as G + memo.
+  useMemo(): void;
   // Returns the error to show, or null once the settings are saved.
   saveSettings(next: Settings): Key | null;
 }
@@ -36,21 +43,29 @@ function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-// The screen and language the sections were last built for. A render with the same pair only
-// updates what changes in place, so typing in Settings or on the keypad keeps focus and input.
-let built: { screen: Screen; lang: Lang } | null = null;
+// The screen, language and open request the sections were last built for. A render with the same
+// three only updates what changes in place, so typing in Settings or on the keypad keeps focus and
+// input.
+let built: { screen: Screen; lang: Lang; request: string } | null = null;
+// Bumped on every rebuild, so a request URI that arrives after its screen was replaced is dropped.
+let builds = 0;
 
-export function render(state: ViewState, settings: Settings): void {
+// `order` is the open order and `request` the amount its request asks for now (requestAmount).
+export function render(state: ViewState, settings: Settings, order: Order | null, request: bigint | null): void {
   const lang = getLang();
-  if (built === null || built.screen !== state.screen || built.lang !== lang) {
+  const requestKey = state.screen === 'order' && order !== null ? `${order.id}:${order.mode}:${request}` : '';
+  if (built === null || built.screen !== state.screen || built.lang !== lang || built.request !== requestKey) {
+    builds += 1;
     renderHeader();
     for (const screen of SCREENS) {
       const section = $(`#screen-${screen}`);
       section.hidden = screen !== state.screen;
-      section.innerHTML = screen === state.screen ? BUILDERS[screen]() : '';
+      if (screen !== state.screen) section.innerHTML = '';
+      else section.innerHTML = screen === 'order' && order !== null ? orderScreen(order, request) : BUILDERS[screen]();
     }
     if (state.screen === 'settings') fillSettings(settings);
-    built = { screen: state.screen, lang };
+    if (state.screen === 'order' && order !== null && request !== null) fillRequest(order, request);
+    built = { screen: state.screen, lang, request: requestKey };
   }
   updateNet(state.online);
   if (state.screen === 'register') updateAmount(state.amountText);
@@ -101,8 +116,9 @@ const BUILDERS: Record<Screen, () => string> = {
       </div>
       <div class="register-actions">
         <button type="button" class="secondary" data-action="key" data-key="clear">${esc(t('keypad.clear'))}</button>
-        <button type="button" class="primary" id="create" disabled>${esc(t('keypad.create'))}</button>
-      </div>`;
+        <button type="button" class="primary" id="create" data-action="create" disabled>${esc(t('keypad.create'))}</button>
+      </div>
+      <p class="message" role="alert" data-register-message></p>`;
   },
   order: () => `
     <h1>${esc(t('order.title'))}</h1>
@@ -136,6 +152,64 @@ const BUILDERS: Record<Screen, () => string> = {
     </form>`,
 };
 
+const shortIssuer = `${USDC_ISSUER.slice(0, 8)}…${USDC_ISSUER.slice(-6)}`;
+
+// The order screen's request part. While the order asks for an amount it shows the request (filled
+// in by fillRequest) and the payment details, each with a Copy button, for wallets that cannot scan
+// or open the request; the copied amount is the canonical dot-decimal a wallet accepts. When it asks
+// for nothing (paid, or expired) neither is shown.
+function orderScreen(order: Order, request: bigint | null): string {
+  const lang = getLang();
+  const head = `
+    <h1>${esc(t('order.title'))}</h1>
+    <p class="amount">${esc(formatMoney(order.amount, lang))} <span class="unit">USDC</span></p>
+    <p>${esc(t('order.number'))} <span class="mono" data-order-id>${order.id}</span></p>`;
+  if (request === null) return head;
+  const target = paymentTarget(order.merchant, order.id, order.mode);
+  const remaining = request !== order.amount; // UNDERPAID: the request asks for the rest
+  const row = (label: string, shown: string, value: string) => `
+    <dt>${esc(label)}</dt>
+    <dd><span class="mono">${esc(shown)}</span>
+      <button type="button" data-action="copy" data-copy="${esc(value)}">${esc(t('order.copy'))}</button></dd>`;
+  return `${head}
+    ${remaining ? `<p><strong>${esc(t('order.remaining'))}: ${esc(formatMoney(request, lang))} USDC</strong></p>` : ''}
+    <div class="request" data-request></div>
+    <dl class="details">
+      ${row(t('order.payTo'), target.destination, target.destination)}
+      ${row(remaining ? t('order.remaining') : USDC_CODE, formatMoney(request, lang), formatAmount(request))}
+      ${row(t('settings.issuer'), shortIssuer, USDC_ISSUER)}
+      ${target.memo === undefined ? '' : row(t('order.memo'), target.memo, target.memo)}
+    </dl>
+    ${order.mode === 'muxed'
+      ? `<button type="button" data-action="use-memo">${esc(t('order.useMemo'))}</button>`
+      : `<p>${esc(t('order.memoOn'))}</p>`}`;
+}
+
+// The QR, the "Open in wallet" link and the "Copy payment request" button carry the one URI built
+// for `request`, and are added together once Sep7Pay (loaded on demand) has built it.
+function fillRequest(order: Order, request: bigint): void {
+  const build = builds;
+  void paymentUri(paymentTarget(order.merchant, order.id, order.mode), request).then((uri) => {
+    if (build !== builds) return; // the screen was rebuilt meanwhile
+    const box = $('[data-request]');
+    box.innerHTML = `
+      <canvas class="qr"></canvas>
+      <a href="${esc(uri)}" data-request-link>${esc(t('order.openWallet'))}</a>
+      <button type="button" data-action="copy" data-copy="${esc(uri)}" data-request-copy>${esc(t('order.copyRequest'))}</button>`;
+    return drawQr(box.querySelector('canvas')!, uri);
+  });
+}
+
+function copy(button: HTMLElement): void {
+  // navigator.clipboard is missing outside a secure context (plain http on a LAN address).
+  void navigator.clipboard?.writeText(button.dataset.copy ?? '').then(
+    () => {
+      button.textContent = t('order.copied');
+    },
+    () => undefined,
+  );
+}
+
 function settingsForm(): HTMLFormElement {
   return $<HTMLFormElement>('#settings-form');
 }
@@ -156,6 +230,14 @@ export function bind(actions: Actions, settings: () => Settings): void {
     if (action === 'go') actions.go(screen as Screen);
     else if (action === 'lang') actions.setLang(lang as Lang);
     else if (action === 'key') actions.key(key as KeypadKey);
+    else if (action === 'use-memo') actions.useMemo();
+    else if (action === 'copy') copy(target);
+    else if (action === 'create') {
+      void actions.create().then((error) => {
+        const message = document.querySelector<HTMLElement>('[data-register-message]');
+        if (message !== null) message.textContent = error === null ? '' : t(error);
+      });
+    }
   });
   document.addEventListener('submit', (event) => {
     const form = event.target as HTMLFormElement;

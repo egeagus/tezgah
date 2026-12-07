@@ -8,14 +8,17 @@
 # Runnable today against any source tree. Usage:
 #   ./no-server-side-signing.sh <src-dir>   (default: ./src)
 #
-# The sanctioned client-side wallet call `signTransaction(` (delegating to the
-# user's own wallet via stellar-wallets-kit) is deliberately excluded, but the
-# exclusion is TOKEN-based, not line-based. An earlier version of this script
-# piped through `grep -v 'signTransaction('`, which dropped the ENTIRE line and
-# let `const kp = Keypair.fromSecret(s); await wallet.signTransaction(tx)`
-# through silently. `grep -o` below emits one line per MATCH, so only a match
-# that is exactly `signTransaction(` is excluded and the other tokens on the
-# same source line still fail the build.
+# NOTHING IS EXCLUDED. No Tezgah package calls a wallet API: the customer scans
+# the QR and signs in their own wallet app, and the subscriber or the scheduler
+# signs with their own tools. So every `signTransaction(` fails the build, with
+# no carve-out.
+#
+# An earlier version excluded `signTransaction(` as the sanctioned client-side
+# wallet call. That exclusion let `basicNodeSigner(kp).signTransaction(…)`
+# through, and every function named `signTransaction`, own definitions
+# included. The pattern list also lacked the stellar-sdk 17 signer APIs; in 17.x
+# a bare `Keypair` can be passed as the `signTransaction` option without any
+# banned token, so `basicNodeSigner` and `KeypairSigner` are now on the list.
 #
 # TWO WAYS THIS GUARD USED TO BE GREEN WITHOUT GUARDING ANYTHING, both closed here:
 #   1. It exited 0 when the target directory did not exist, and it printed PASS
@@ -82,10 +85,12 @@ fi
 # catch the singular either, so the real interface name was the one spelling the
 # guard could not see. `ies` is listed before `y` so an engine that resolves
 # alternation left-to-right rather than leftmost-longest still matches the plural.
-PATTERNS='(Keypair\.fromSecret|fromRawEd25519Seed|signAuthEntr(ies|y)\(|signTransaction\(|\bsign\(|\bS[A-Z2-7]{55}\b)'
+#
+# Known collision: `Math.sign(` fails (`\b` sits between `.` and `s`). The coding
+# rule is to use a comparison instead.
+PATTERNS='(Keypair\.fromSecret|fromRawEd25519Seed|signAuthEntr(ies|y)\(|signTransaction\(|basicNodeSigner|KeypairSigner|authorizeEntry\(|authorizeInvocation\(|signDecorated\(|signPayloadDecorated\(|signMessage\(|rawSecretKey\(|\.secret\(\)|\bsign\(|\bS[A-Z2-7]{55}\b)'
 
-# -o prints one line per match as `file:line:token`; the filter then removes
-# only those whose matched token IS the sanctioned wallet delegation.
+# -o prints one line per match as `file:line:token`, and every match is a hit.
 #
 # The extension list lives in scan-extensions.sh and is load-bearing, not
 # incidental: `no-signing-in-published-artifact` reuses this scanner over an
@@ -104,7 +109,7 @@ if [ "$rc" -ge 2 ]; then
   exit 1
 fi
 
-HITS="$(printf '%s\n' "$RAW" | grep -vE ':signTransaction\($' || true)"
+HITS="$RAW"
 
 if [ -n "$HITS" ]; then
   echo "no-server-side-signing: FAIL — signing/key material found in toolkit:"

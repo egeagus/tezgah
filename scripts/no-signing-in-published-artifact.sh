@@ -4,7 +4,7 @@
 # Closes a hole that was declared and then left open: `no-server-side-signing`
 # scans a source DIRECTORY, so a hostile reader can point at a dev script that
 # lives outside that directory and observe that CI is still green. This job
-# instead scans WHAT WOULD ACTUALLY BE PUBLISHED: it runs `npm pack`, unpacks the
+# instead scans WHAT WOULD ACTUALLY BE PUBLISHED: it runs `pnpm pack`, unpacks the
 # resulting tarball, and runs the exact same token scan over its contents.
 #
 # The evidence harness that signs `charge` to produce the landed subscription tx
@@ -49,17 +49,35 @@ if [ ! -f "$PKG_DIR/package.json" ]; then
 fi
 
 WORK="$(mktemp -d)"
-echo "no-signing-in-published-artifact: packing '$PKG_DIR' into $WORK"
-
-# --silent keeps npm's own chatter out of the captured filename.
-TARBALL_NAME="$(npm pack --silent --pack-destination "$WORK" "$PKG_DIR")"
-TARBALL="$WORK/$TARBALL_NAME"
-
-if [ ! -f "$TARBALL" ]; then
-  echo "no-signing-in-published-artifact: FAIL — npm pack produced no tarball."
+echo "no-signing-in-published-artifact: packing '$PKG_DIR' with pnpm, the tool that publishes it, into $WORK"
+# Pack from INSIDE the package directory. `npm pack packages/x` is read as GitHub shorthand
+# (github.com/packages/x), so it packs someone else's repository or fails; `pnpm -C <dir> pack`
+# cannot be misread. pnpm is also what publishes, and it rewrites `workspace:` ranges, so the
+# tarball scanned here is byte-for-byte what `pnpm publish` uploads.
+pnpm -C "$PKG_DIR" pack --pack-destination "$WORK" >/dev/null
+shopt -s nullglob
+TARBALLS=("$WORK"/*.tgz)
+if [ "${#TARBALLS[@]}" -ne 1 ]; then
+  echo "no-signing-in-published-artifact: FAIL — expected exactly one tarball in $WORK, found ${#TARBALLS[@]}."
   exit 1
 fi
-
+TARBALL="${TARBALLS[0]}"
+TARBALL_NAME="$(basename "$TARBALL")"
+LISTING="$(tar -tzf "$TARBALL")"
+echo "no-signing-in-published-artifact: tarball $TARBALL_NAME holds $(printf '%s\n' "$LISTING" | grep -c .) file(s):"
+printf '%s\n' "$LISTING" | sed 's/^/  /'
+# The scan skips node_modules/ and target/ at any depth (dependency and build-tool output in a
+# source tree). Inside a TARBALL those paths would be published unscanned, so they fail here.
+if printf '%s\n' "$LISTING" | grep -qE '(^|/)(node_modules|target)/'; then
+  echo "no-signing-in-published-artifact: FAIL — the tarball contains a node_modules/ or target/ path, which the scan cannot see."
+  exit 1
+fi
+# tests/ and evidence/ sign with throwaway testnet keys and live outside packages/. This is the
+# check that proves neither reached a published package (SOW 4.1, Deliverable 1).
+if printf '%s\n' "$LISTING" | grep -qE '^package/(tests|evidence)/'; then
+  echo "no-signing-in-published-artifact: FAIL — the tarball contains tests/ or evidence/."
+  exit 1
+fi
 tar -xzf "$TARBALL" -C "$WORK"
 
 # npm tarballs always unpack under a single top-level `package/` directory.

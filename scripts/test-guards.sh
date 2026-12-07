@@ -14,6 +14,11 @@
 # No seed is committed here: the fake seed is assembled with printf (`S` + 55 x `A`), so
 # this file holds no string the seed pattern matches.
 #
+# The last two sections test the reporting path: guard-summary.sh, fed the logs the guards
+# printed above (plus a no-custody PASS log, which no offline case can produce), and the
+# guards-report step of .github/workflows/guards.yml, copied here line for line, which
+# must turn the fragments into exactly three rows.
+#
 # Usage: bash scripts/test-guards.sh   (from anywhere; needs bash, grep, tar, pnpm, curl, jq,
 # and network access to Horizon testnet, which the no-custody cases read)
 set -euo pipefail
@@ -22,6 +27,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_GUARD="$HERE/no-server-side-signing.sh"
 ART_GUARD="$HERE/no-signing-in-published-artifact.sh"
 NC_GUARD="$HERE/no-custody.sh"
+SUMMARY="$HERE/guard-summary.sh"
 
 # The guards enforce by default (build_started in scan-extensions.sh). Every case runs with
 # the variable unset, so the verdicts here are the ones a CI job gets when it forgets it.
@@ -74,6 +80,36 @@ refute() {
   fi
 }
 
+# line1 <case name> <exact first line the last expect's output must have>
+line1() {
+  local got
+  got="$(head -n 1 <<< "$OUT")"
+  CASES=$((CASES + 1))
+  if [ "$got" = "$2" ]; then
+    echo "ok - $1"
+  else
+    echo "not ok - $1 (first line is \"$got\", expected \"$2\")"
+    FAILURES=$((FAILURES + 1))
+  fi
+}
+
+# count <case name> <fixed text> <n>: exactly <n> lines of the last expect's output contain <text>.
+count() {
+  local got
+  got="$(grep -cF -- "$2" <<< "$OUT" || true)"
+  CASES=$((CASES + 1))
+  if [ "$got" -eq "$3" ]; then
+    echo "ok - $1"
+  else
+    echo "not ok - $1 ($got line(s) contain \"$2\", expected $3)"
+    printf '%s\n' "$OUT" | sed 's/^/    /'
+    FAILURES=$((FAILURES + 1))
+  fi
+}
+
+# keep_log <file>: saves the last expect's output as a guard log for the summary cases.
+keep_log() { printf '%s\n' "$OUT" > "$1"; }
+
 new_dir() { mktemp -d "$ROOT/case.XXXXXX"; }
 
 in_dir() {
@@ -107,8 +143,10 @@ pkg() {
 echo "# no-server-side-signing"
 expect PASS "source: a clean .ts passes" "no-server-side-signing: PASS" \
   bash "$SRC_GUARD" "$(src_with index.ts 'export const label = "counter";')"
+keep_log "$ROOT/source-pass.log"
 expect FAIL "source: Keypair.fromSecret( fails" ":Keypair.fromSecret" \
   bash "$SRC_GUARD" "$(src_with index.ts 'const kp = Keypair.fromSecret(process.env.KEY);')"
+keep_log "$ROOT/source-fail.log"
 expect FAIL "source: kit.signTransaction(x) fails (the exclusion is gone)" ":signTransaction(" \
   bash "$SRC_GUARD" "$(src_with index.ts 'await kit.signTransaction(x);')"
 expect FAIL "source: basicNodeSigner(kp, p) fails" ":basicNodeSigner" \
@@ -128,6 +166,7 @@ echo "# no-signing-in-published-artifact"
 D="$(new_dir)"; pkg "$D" '["dist"]'
 expect PASS "artifact: a clean dist/index.js passes" "no-signing-in-published-artifact: PASS" \
   bash "$ART_GUARD" "$D"
+keep_log "$ROOT/artifact-pass.log"
 D="$(new_dir)"; pkg "$D" '["dist", "target"]'
 expect FAIL "artifact: target/ in files fails" "contains a node_modules/ or target/ path" \
   bash "$ART_GUARD" "$D"
@@ -193,6 +232,140 @@ export NO_CUSTODY_HORIZON=http://127.0.0.1:9
 expect FAIL "custody: an unreachable Horizon fails closed" "could not read the latest ledger from http://127.0.0.1:9/" \
   custody "$(receipt payment "$PAY_TX"; receipt charge "$CHARGE_TX")"
 unset NO_CUSTODY_HORIZON
+
+echo "# guard-summary"
+TAB="$(printf '\t')"
+# The lines no-custody.sh prints on a green run, for the two lab transactions above.
+NC_PASS_LOG="$ROOT/no-custody-pass.log"
+{
+  echo "no-custody: scanned-files=7 (target dir: packages)"
+  echo "no-custody: source-files=5 (of those, code: .ts/.js family, .rs, .html)"
+  echo "no-custody: TX kind=payment $PAY_TX https://stellar.expert/explorer/testnet/tx/$PAY_TX"
+  echo "no-custody: TX kind=charge $CHARGE_TX https://stellar.expert/explorer/testnet/tx/$CHARGE_TX"
+  echo "no-custody: transactions-checked=2"
+} > "$NC_PASS_LOG"
+# A guard step that died after 50 lines without printing its counts.
+LONG_LOG="$ROOT/long-fail.log"
+for i in $(seq 50); do echo "log line $i"; done > "$LONG_LOG"
+
+expect PASS "summary: a source PASS log gives its counts" "PASS" \
+  bash "$SUMMARY" success "$ROOT/source-pass.log"
+line1 "summary: source PASS first line" "PASS${TAB}2 file(s) scanned, 2 of them source code"
+refute "summary: a PASS fragment carries no log tail" "no-server-side-signing:"
+expect PASS "summary: a source FAIL log gives its counts and the log tail" ":Keypair.fromSecret" \
+  bash "$SUMMARY" failure "$ROOT/source-fail.log"
+line1 "summary: source FAIL first line" "FAIL${TAB}2 file(s) scanned, 2 of them source code"
+expect PASS "summary: an artifact PASS log gives the delegate's counts and the tarball line" "PASS" \
+  bash "$SUMMARY" success "$ROOT/artifact-pass.log"
+line1 "summary: artifact PASS first line" \
+  "PASS${TAB}2 file(s) scanned, 1 of them source code; tarball guard-selftest-0.0.0.tgz holds 2 file(s)"
+expect PASS "summary: a no-custody PASS log links both transactions" "PASS" \
+  bash "$SUMMARY" success "$NC_PASS_LOG"
+line1 "summary: no-custody PASS first line" \
+  "PASS${TAB}2 testnet transaction(s) confirmed on Horizon: payment [${PAY_TX:0:6}…${PAY_TX: -6}](https://stellar.expert/explorer/testnet/tx/$PAY_TX) charge [${CHARGE_TX:0:6}…${CHARGE_TX: -6}](https://stellar.expert/explorer/testnet/tx/$CHARGE_TX)"
+expect PASS "summary: a step outcome other than success is FAIL" "log line 50" \
+  bash "$SUMMARY" cancelled "$LONG_LOG"
+line1 "summary: a log without counts gives zero counts" "FAIL${TAB}0 file(s) scanned, 0 of them source code"
+count "summary: the FAIL tail is the last 40 log lines" "log line " 40
+refute "summary: the FAIL tail starts after line 10" "log line 10"
+
+echo "# guards-report"
+# The guards-report step of .github/workflows/guards.yml (plan 6.6), line for line. guards.yml runs it
+# under `bash -eo pipefail` in a directory holding fragments/; change both copies together.
+# (`read -d ''` rather than `$(cat <<…)`: bash 3.2, the macOS bash, misparses `case … PASS)` inside
+# a heredoc in a command substitution. read returns 1 at end of input, hence `|| true`.)
+IFS= read -r -d '' REPORT_STEP <<'STEP' || true
+F=fragments
+verdict() { if [ -f "$1" ]; then head -n 1 "$1" | cut -f1; else echo "NO RESULT"; fi; }
+detail()  { if [ -f "$1" ]; then head -n 1 "$1" | cut -f2; else echo "the job did not report"; fi; }
+A_V="PASS"; A_D=""
+for s in core pos subscription; do
+  v="$(verdict "$F/summary-3-$s.md")"
+  case "$v" in PASS) ;; FAIL) A_V="FAIL" ;; *) [ "$A_V" = FAIL ] || A_V="NO RESULT" ;; esac
+  A_D="${A_D}@tezgah/$s $v ($(detail "$F/summary-3-$s.md")) · "
+done
+{
+  echo "# guards-report"; echo
+  echo "Run: $RUN_URL  "; echo "Commit: $COMMIT  "; echo "Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo
+  echo "| Check | Verdict | What it scanned |"
+  echo "|---|---|---|"
+  echo "| no-server-side-signing (packages/) | $(verdict "$F/summary-1-no-server-side-signing.md") | $(detail "$F/summary-1-no-server-side-signing.md") |"
+  echo "| no-custody (packages/, tests/) | $(verdict "$F/summary-2-no-custody.md") | $(detail "$F/summary-2-no-custody.md") |"
+  echo "| no-signing-in-published-artifact | $A_V | ${A_D% · } |"
+  for f in "$F"/summary-*.md; do
+    if [ -f "$f" ] && [ "$(wc -l < "$f")" -gt 1 ]; then
+      echo; echo "<details><summary>$(basename "$f" .md): last log lines</summary>"; echo; echo '```'; tail -n +2 "$f"; echo '```'; echo "</details>"
+    fi
+  done
+} > guards-report.md
+cat guards-report.md >> "$GITHUB_STEP_SUMMARY"
+STEP
+
+# fragments <dir> [<name>=<success|failure>:<log> ...]: renders each fragment with guard-summary.sh
+# into <dir>/fragments, the layout download-artifact (merge-multiple) gives the guards-report job.
+fragments() {
+  local d="$1" arg rest
+  shift
+  mkdir -p "$d/fragments"
+  for arg in "$@"; do
+    rest="${arg#*=}"
+    bash "$SUMMARY" "${rest%%:*}" "${rest#*:}" > "$d/fragments/summary-${arg%%=*}.md"
+  done
+}
+
+# report <dir>: runs the step there, on an empty step summary as a fresh job has, and prints the run
+# summary it wrote; exits 1 if guards-report.md is not the same text.
+report() {
+  : > "$1/step-summary.md"
+  (cd "$1" && RUN_URL=https://github.com/egeagus/tezgah/actions/runs/1 COMMIT=0000000 \
+    GITHUB_STEP_SUMMARY="$1/step-summary.md" bash -eo pipefail -c "$REPORT_STEP" \
+    && cmp -s guards-report.md step-summary.md && cat step-summary.md)
+}
+
+SRC_OK="1-no-server-side-signing=success:$ROOT/source-pass.log"
+NC_OK="2-no-custody=success:$NC_PASS_LOG"
+ART_OK="success:$ROOT/artifact-pass.log"
+
+D="$(new_dir)"
+fragments "$D" "$SRC_OK" "$NC_OK" "3-core=$ART_OK" "3-pos=$ART_OK" "3-subscription=$ART_OK"
+expect PASS "report: five PASS fragments give the run summary and guards-report.md" "| Check | Verdict | What it scanned |" \
+  report "$D"
+count "report: exactly three | PASS | cells" "| PASS |" 3
+count "report: exactly three check rows" "| no-" 3
+line1 "report: the file starts with its heading" "# guards-report"
+expect PASS "report: the artifact row lists the three packages on one line" \
+  "| no-signing-in-published-artifact | PASS | @tezgah/core PASS (2 file(s) scanned, 1 of them source code; tarball guard-selftest-0.0.0.tgz holds 2 file(s)) · @tezgah/pos PASS (" \
+  report "$D"
+expect PASS "report: the no-custody row links both transactions" \
+  "| no-custody (packages/, tests/) | PASS | 2 testnet transaction(s) confirmed on Horizon: payment [${PAY_TX:0:6}…" \
+  report "$D"
+refute "report: an all-PASS report has no log tails" "<details>"
+
+D="$(new_dir)"
+fragments "$D" "$SRC_OK" "$NC_OK" "3-core=$ART_OK" "3-pos=failure:$ROOT/source-fail.log" "3-subscription=$ART_OK"
+expect PASS "report: one FAIL package makes the artifact row FAIL" "| no-signing-in-published-artifact | FAIL | " \
+  report "$D"
+count "report: a FAIL package leaves two | PASS | cells" "| PASS |" 2
+expect PASS "report: the FAIL package's log tail is under the table" "<details><summary>summary-3-pos: last log lines</summary>" \
+  report "$D"
+
+D="$(new_dir)"
+fragments "$D" "$SRC_OK" "$NC_OK" "3-core=$ART_OK" "3-pos=$ART_OK"
+expect PASS "report: a missing package fragment makes the artifact row NO RESULT" "| no-signing-in-published-artifact | NO RESULT | " \
+  report "$D"
+count "report: the missing package is named in the row" "@tezgah/subscription NO RESULT (the job did not report)" 1
+count "report: a missing package still gives three rows" "| no-" 3
+
+D="$(new_dir)"
+fragments "$D" "$SRC_OK" "$NC_OK" "3-core=$ART_OK" "3-pos=failure:$ROOT/source-fail.log"
+expect PASS "report: FAIL wins over NO RESULT in the artifact row" "| no-signing-in-published-artifact | FAIL | " \
+  report "$D"
+
+D="$(new_dir)"
+fragments "$D" "$SRC_OK" "3-core=$ART_OK" "3-pos=$ART_OK" "3-subscription=$ART_OK"
+expect PASS "report: a missing no-custody fragment is NO RESULT" "| no-custody (packages/, tests/) | NO RESULT | the job did not report |" \
+  report "$D"
+count "report: a missing guard fragment still gives three rows" "| no-" 3
 
 echo "test-guards: $CASES case(s), $FAILURES not ok"
 [ "$FAILURES" -eq 0 ]

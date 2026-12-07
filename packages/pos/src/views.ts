@@ -1,4 +1,4 @@
-import { formatAmount, isLate, isUsdc, needsRefund, paymentTarget, receivedUsdc, USDC_ASSET, USDC_CODE, USDC_ISSUER } from '@tezgah/core';
+import { formatAmount, isLate, needsRefund, paymentTarget, receivedUsdc, USDC_CODE, USDC_ISSUER } from '@tezgah/core';
 import type { Order, OrderState, Payment } from '@tezgah/core';
 import { version } from '../package.json';
 import { formatDateTime, formatMoney, formatTyped, keypadStroops } from './format.js';
@@ -6,6 +6,7 @@ import type { KeypadKey } from './format.js';
 import { getLang, t } from './i18n.js';
 import type { Key, Lang } from './i18n.js';
 import { drawQr } from './qr.js';
+import { assetLabel, paymentTags, receiptLines, receiptPng, receiptTime, saveReceipt, shareReceipt, shortAddress } from './receipt.js';
 import { paymentUri, requestAmount } from './request.js';
 import type { Settings } from './storage.js';
 
@@ -47,22 +48,27 @@ function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-// The screen, language and open request the sections were last built for. A render with the same
-// three only updates what changes in place, so typing in Settings or on the keypad keeps focus and
-// input.
+// The screen, language and open request (or receipt text) the sections were last built for. A
+// render with the same three only updates what changes in place, so typing in Settings or on the
+// keypad keeps focus and input.
 let built: { screen: Screen; lang: Lang; request: string } | null = null;
 // Bumped on every rebuild, so a request URI that arrives after its screen was replaced is dropped.
 let builds = 0;
+// The receipt on screen: its text, and its PNG, drawn when the receipt was built.
+let receipt: { lines: string[]; file: Promise<File> } | null = null;
 
 // `orders` are the merchant's watched orders, newest first; `now` is the ledger time estimate (unix
 // seconds). It only drives the countdown and when the request is taken down; the state never
 // depends on it.
 export function render(state: ViewState, settings: Settings, orders: readonly Order[], now: number): void {
   const lang = getLang();
-  const order = state.screen === 'order' ? (orders.find((o) => o.id === state.currentOrderId) ?? null) : null;
+  const showsOrder = state.screen === 'order' || state.screen === 'receipt';
+  const order = showsOrder ? (orders.find((o) => o.id === state.currentOrderId) ?? null) : null;
   // The amount the request asks for now; null means no QR, no link and no copy button.
-  const request = order === null ? null : requestAmount(order, now);
-  const requestKey = order !== null ? `${order.id}:${order.mode}:${request}` : '';
+  const request = order === null || state.screen !== 'order' ? null : requestAmount(order, now);
+  // The receipt is rebuilt, and its PNG redrawn, whenever its text changes (a late payment).
+  const lines = order === null || state.screen !== 'receipt' ? null : receiptLines(order, lang);
+  const requestKey = order === null ? '' : lines !== null ? lines.join('\n') : `${order.id}:${order.mode}:${request}`;
   if (built === null || built.screen !== state.screen || built.lang !== lang || built.request !== requestKey) {
     builds += 1;
     renderHeader();
@@ -70,15 +76,18 @@ export function render(state: ViewState, settings: Settings, orders: readonly Or
       const section = $(`#screen-${screen}`);
       section.hidden = screen !== state.screen;
       if (screen !== state.screen) section.innerHTML = '';
-      else section.innerHTML = screen === 'order' && order !== null ? orderScreen(order, request) : BUILDERS[screen]();
+      else if (screen === 'order' && order !== null) section.innerHTML = orderScreen(order, request);
+      else if (screen === 'receipt' && order !== null && lines !== null) section.innerHTML = receiptScreen(order, lines);
+      else section.innerHTML = BUILDERS[screen]();
     }
     if (state.screen === 'settings') fillSettings(settings);
     if (state.screen === 'order' && order !== null && request !== null) fillRequest(order, request);
+    receipt = order !== null && lines !== null ? { lines, file: receiptPng(order, lang) } : null;
     built = { screen: state.screen, lang, request: requestKey };
   }
   updateNet(state);
   if (state.screen === 'register') updateAmount(state.amountText);
-  if (order !== null) updateOrder(order, now);
+  if (state.screen === 'order' && order !== null) updateOrder(order, now);
   if (state.screen === 'orders') updateOrders(orders, state.attentionOnly);
 }
 
@@ -241,27 +250,44 @@ function stateLabel(state: OrderState): string {
 
 const EXPLORER_TX = 'https://stellar.expert/explorer/testnet/tx/';
 
-function assetLabel(asset: string): string {
-  if (asset === USDC_ASSET) return USDC_CODE;
-  if (asset === 'XLM') return asset;
-  const [code = '', issuer = ''] = asset.split(':');
-  return `${code} (${issuer.slice(0, 4)}…${issuer.slice(-4)})`;
-}
-
 // One payment: amount and asset, ledger time, the full transaction hash linked to the explorer, and
 // its flags. A refund-flagged or late payment is listed but never counted.
 function paymentRow(order: Order, p: Payment): string {
   const lang = getLang();
-  const tags: string[] = [];
-  if (needsRefund(p)) tags.push(t('order.refund'));
-  if (isLate(order, p)) tags.push(t('order.late'));
-  if (p.sourceAsset === 'XLM' && isUsdc(p)) tags.push(t('order.pathPayment'));
+  const tags = paymentTags(order, p, lang);
   return `<li>
     <span class="pay-amount">${esc(formatMoney(p.amount, lang))} ${esc(assetLabel(p.asset))}</span>
     <span class="pay-time">${esc(formatDateTime(p.ledgerCloseTime, lang))}</span>
     <a class="mono hash" href="${EXPLORER_TX}${esc(p.txHash)}" target="_blank" rel="noopener">${esc(p.txHash)}</a>
     ${tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}
   </li>`;
+}
+
+// The receipt: order number, expected amount, USDC received, state (label and code), every payment
+// with its full hash, the ledger date and time, the network and the merchant. Share, Save (PNG)
+// and Copy text work on the same lines; Back returns to the order.
+function receiptScreen(order: Order, lines: readonly string[]): string {
+  const lang = getLang();
+  return `
+    <h1>${esc(t('receipt.title'))}</h1>
+    <p>${esc(t('order.number'))} <span class="mono" data-order-id>${order.id}</span></p>
+    <p class="amount">${esc(formatMoney(order.amount, lang))} <span class="unit">USDC</span></p>
+    <p class="received">${esc(t('order.received'))}: ${esc(formatMoney(receivedUsdc(order), lang))} USDC</p>
+    <div class="status" data-status data-state="${order.state}">
+      <span class="icon" aria-hidden="true">${STATE_ICONS[order.state]}</span>
+      <span class="label">${esc(stateLabel(order.state))}</span>
+      <span class="code mono" data-state-code>${order.state}</span>
+    </div>
+    <ul class="payments">${order.payments.map((p) => paymentRow(order, p)).join('')}</ul>
+    <p>${esc(formatDateTime(receiptTime(order), lang))}</p>
+    <p>${esc(t('settings.network'))}</p>
+    <p>${esc(t('settings.merchant'))}: <span class="mono">${esc(shortAddress(order.merchant))}</span></p>
+    <div class="order-actions">
+      <button type="button" class="primary" data-action="share-receipt">${esc(t('receipt.share'))}</button>
+      <button type="button" data-action="save-receipt">${esc(t('receipt.save'))}</button>
+      <button type="button" data-action="copy" data-copy="${esc(lines.join('\n'))}">${esc(t('receipt.copyText'))}</button>
+      <button type="button" class="secondary" data-action="go" data-screen="order">${esc(t('receipt.back'))}</button>
+    </div>`;
 }
 
 // Time left in ledger time; once expiry is reached, "checking the ledger" until core has read a
@@ -361,6 +387,11 @@ export function bind(actions: Actions, settings: () => Settings): void {
     else if (action === 'open-order') actions.openOrder(BigInt(target.dataset.orderId!));
     else if (action === 'attention') actions.toggleAttention();
     else if (action === 'copy') copy(target);
+    else if (action === 'save-receipt') void receipt?.file.then(saveReceipt);
+    else if (action === 'share-receipt' && receipt !== null) {
+      const { lines } = receipt;
+      void receipt.file.then((file) => shareReceipt(file, lines));
+    }
     else if (action === 'create') {
       void actions.create().then((error) => {
         const message = document.querySelector<HTMLElement>('[data-register-message]');

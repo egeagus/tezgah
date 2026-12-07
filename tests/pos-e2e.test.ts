@@ -432,4 +432,41 @@ describe('pos-e2e', () => {
       await page.context().close();
     }
   });
+
+  it('the receipt shows order, amount, state and hash and saves a PNG', async () => {
+    const page = await openApp({ locale: 'en-US' });
+    try {
+      const canvas = await createOrderFor(page, ['decimal', '1'], 'Create QR'); // 0.10 USDC
+      const orderId = (await page.locator('[data-order-id]').textContent())!;
+      const hash = await payRequest((await canvas.getAttribute('data-uri'))!);
+      expect(await stateShown(page, 'CONFIRMED')).toBe('CONFIRMED');
+
+      await page.getByRole('button', { name: 'Receipt', exact: true }).click();
+      const receipt = page.locator('#screen-receipt');
+      await receipt.getByRole('heading', { name: 'Tezgah · Payment receipt' }).waitFor();
+      expect(await receipt.locator('[data-order-id]').textContent()).toBe(orderId);
+      expect(await receipt.locator('.amount').textContent()).toBe('0.10 USDC'); // the expected amount
+      await receipt.getByText('Received: 0.10 USDC').waitFor();
+      expect(await receipt.locator('[data-status] .label').textContent()).toBe('CONFIRMED');
+      expect(await receipt.locator('[data-state-code]').textContent()).toBe('CONFIRMED');
+      expect(await receipt.getByRole('link', { name: hash, exact: true }).getAttribute('href')).toBe(
+        `https://stellar.expert/explorer/testnet/tx/${hash}`,
+      );
+      // Copy text carries the same receipt as text.
+      const text = (await receipt.getByRole('button', { name: 'Copy text' }).getAttribute('data-copy'))!;
+      for (const line of [`Order no: ${orderId}`, '0.10 USDC', 'CONFIRMED', hash]) expect(text.split('\n')).toContain(line);
+
+      // Save downloads the receipt drawn as a 720 x 1080 PNG named after the order.
+      const [download] = await Promise.all([page.waitForEvent('download'), receipt.getByRole('button', { name: 'Save' }).click()]);
+      expect(download.suggestedFilename()).toBe(`tezgah-${orderId}.png`);
+      const png = await readFile((await download.path())!);
+      expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([720, 1080]); // IHDR width, height
+
+      await receipt.getByRole('button', { name: 'Back' }).click();
+      expect(await stateShown(page, 'CONFIRMED')).toBe('CONFIRMED');
+    } finally {
+      await page.context().close();
+    }
+  });
 });

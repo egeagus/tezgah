@@ -30,8 +30,11 @@ pub enum SubscriptionError {
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum State {
+    /// Subscribed, or the last charge succeeded.
     Active,
+    /// The last charge attempt failed.
     PastDue,
+    /// Final: canceled by the subscriber or after the retries and grace ran out.
     Canceled,
 }
 
@@ -39,21 +42,31 @@ pub enum State {
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Status {
+    /// Stored Active.
     Active,
+    /// Stored PastDue while a retry is due or grace still runs.
     PastDue,
+    /// Stored Canceled.
     Canceled,
+    /// Stored PastDue, retries exhausted and grace over: `sweep` or `charge` writes Canceled.
     Expired,
 }
 
+/// Why the last charge failed, or BySubscriber after `cancel`.
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Reason {
+    /// The subscriber's token balance is below the plan amount.
     InsufficientBalance,
+    /// The allowance to this contract is missing, expired, revoked or below the plan amount.
     AllowanceUnavailable,
+    /// The token transfer itself failed.
     TransferFailed,
+    /// The subscriber canceled.
     BySubscriber,
 }
 
+/// The plan, fixed by the constructor and never changed.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Plan {
@@ -71,6 +84,8 @@ pub struct Plan {
     pub grace: u64,
 }
 
+/// One subscription record, as stored and as `get(id)` returns it.
+///
 /// A contract type, but not `#[contracttype]`: on soroban-sdk 30 the derive's `testutils`-only
 /// XDR conversion needs `ScVal: TryFrom<&Option<Reason>>`, which stellar-xdr 30 does not provide
 /// for a contract enum, so tests would not compile. The impls below are what the derive emits
@@ -79,7 +94,9 @@ pub struct Plan {
 /// soroban-sdk =30.0.0, and the field docs below are repeated in the spec entry.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Subscription {
+    /// Signs `subscribe` and `cancel`, and pays every charge.
     pub subscriber: Address,
+    /// The stored state; `status(id)` derives Expired from it.
     pub state: State,
     /// Failures since the last success (0 after a success or after subscribe).
     pub failures: u32,
@@ -124,7 +141,9 @@ const fn spec_field(
 }
 
 const SUBSCRIPTION_SPEC: spec::ScSpecEntry = spec::ScSpecEntry::UdtStructV0(spec::ScSpecUdtStructV0 {
-    doc: spec::StringM::try_from_slice_or_panic(b""),
+    doc: spec::StringM::try_from_slice_or_panic(
+        b"One subscription record, as stored and as `get(id)` returns it.",
+    ),
     lib: spec::StringM::try_from_slice_or_panic(b""),
     name: spec::StringM::try_from_str_or_panic(Subscription::SPEC_NAME),
     fields: spec::VecM::try_from_slice_or_panic(&[
@@ -148,8 +167,16 @@ const SUBSCRIPTION_SPEC: spec::ScSpecEntry = spec::ScSpecEntry::UdtStructV0(spec
             b"reason",
             <Option<Reason> as SpecTypeDef>::SPEC_TYPE_DEF,
         ),
-        spec_field(b"", b"state", <State as SpecTypeDef>::SPEC_TYPE_DEF),
-        spec_field(b"", b"subscriber", <Address as SpecTypeDef>::SPEC_TYPE_DEF),
+        spec_field(
+            b"The stored state; `status(id)` derives Expired from it.",
+            b"state",
+            <State as SpecTypeDef>::SPEC_TYPE_DEF,
+        ),
+        spec_field(
+            b"Signs `subscribe` and `cancel`, and pays every charge.",
+            b"subscriber",
+            <Address as SpecTypeDef>::SPEC_TYPE_DEF,
+        ),
     ]),
 });
 
@@ -218,15 +245,18 @@ enum DataKey {
 #[contractevent(sparse = false)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Charged {
+    /// The subscription id.
     #[topic]
     pub id: u64,
     /// Always Active.
     pub state: State,
+    /// The plan amount moved to the merchant.
     pub amount: i128,
     /// Always void.
     pub reason: Option<Reason>,
     /// Always 0.
     pub failures: u32,
+    /// End of the new paid period: landing time plus one interval.
     pub paid_until: u64,
     /// Always set: the next allowed charge time, landing time plus one interval.
     pub next_retry_at: Option<u64>,
@@ -236,12 +266,14 @@ pub struct Charged {
 #[contractevent(sparse = false)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ChargeFailed {
+    /// The subscription id.
     #[topic]
     pub id: u64,
     /// Always PastDue.
     pub state: State,
     /// Always set.
     pub reason: Option<Reason>,
+    /// Failures since the last success, including this one.
     pub failures: u32,
     /// Void after the last retry: no further attempt.
     pub next_retry_at: Option<u64>,
@@ -253,12 +285,14 @@ pub struct ChargeFailed {
 #[contractevent(sparse = false)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Canceled {
+    /// The subscription id.
     #[topic]
     pub id: u64,
     /// Always Canceled.
     pub state: State,
     /// Always set: BySubscriber, or the reason of the last failure.
     pub reason: Option<Reason>,
+    /// Failures since the last success; unchanged by `cancel`.
     pub failures: u32,
     /// Always void: no further attempt.
     pub next_retry_at: Option<u64>,
@@ -341,6 +375,7 @@ fn write_canceled(env: &Env, id: u64, mut s: Subscription) {
     .publish(env);
 }
 
+/// The dunning contract: one plan per deployment, no admin, no upgrade.
 #[contract]
 pub struct SubscriptionContract;
 

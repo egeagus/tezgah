@@ -1,0 +1,38 @@
+{
+  "evidence": {
+    "contractId": "CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB",
+    "wasmHash": "bd69f3b7d8af1940adf2421d67130a508f1d172b7e9844979fe76f37f8eb590f",
+    "uploadTx": "f5ae88092bbd8f410ba011e6bdb0ea8b92ba65638abf85a44ba1bae853524458",
+    "deployTx": "6bf2d1c4d77c378c5fce07e2f9fd4390a66f8aebb1b68d5a7cef8cf35edf52cb",
+    "plan": {
+      "merchant": "GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX",
+      "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "amount": "10000000",
+      "interval": 300,
+      "retry_delays": [
+        300,
+        600,
+        1200
+      ],
+      "grace": 300
+    }
+  },
+  "ci": {
+    "contractId": "CAH36PSL2PYE4XSNN5FEWKUZC4ELCBQGMDPZOEDTEKFD4K5GUK6DJ2ZJ",
+    "wasmHash": "bd69f3b7d8af1940adf2421d67130a508f1d172b7e9844979fe76f37f8eb590f",
+    "uploadTx": "f5bfac7aaa5afa21d0cca6b3b9194198080d6cb9e1bcd13b2974a840d8f180d4",
+    "deployTx": "472b414f47f62951c43f22e7c20803eeb9752f19491dc231f86ad5cc01088fee",
+    "plan": {
+      "merchant": "GCLELC2CXAULABTXBTKYII7EEJFPFSXCSUT7X2AVK4H4QY3YJQOZJIMJ",
+      "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "amount": "10000000",
+      "interval": 300,
+      "retry_delays": [
+        300,
+        600,
+        1200
+      ],
+      "grace": 300
+    }
+  }
+}

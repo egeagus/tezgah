@@ -1,4 +1,6 @@
 import { parseAmount } from './amount.js';
+import { NETWORK_PASSPHRASE } from './constants.js';
+import { TezgahError } from './errors.js';
 import type { Payment, PaymentKind } from './types.js';
 
 export interface HorizonAsset {
@@ -126,4 +128,63 @@ export function classifyRecord(record: HorizonPaymentRecord, merchant: string): 
 // Horizon's paging token for "after ledger L": the largest operation id in L, ((L + 1) << 32) - 1.
 export function cursorAfterLedger(ledger: number): string {
   return (((BigInt(ledger) + 1n) << 32n) - 1n).toString();
+}
+
+const REQUEST_TIMEOUT_MS = 15_000;
+
+// GET a Horizon URL as JSON. A network error, a timeout, a non-2xx status or a body that is not
+// JSON all become HORIZON_UNAVAILABLE. No API key, no account: Horizon answers any origin.
+export async function fetchJson(url: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: { Accept: 'application/json' },
+    });
+  } catch (error) {
+    throw new TezgahError('HORIZON_UNAVAILABLE', `${url}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!response.ok) {
+    throw new TezgahError('HORIZON_UNAVAILABLE', `${url}: HTTP ${response.status}`);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new TezgahError('HORIZON_UNAVAILABLE', `${url}: the response is not JSON`);
+  }
+}
+
+export interface HorizonRoot {
+  networkPassphrase: string;
+  latestLedger: number;
+  latestLedgerCloseTime: number; // unix seconds
+}
+
+// GET {horizonUrl}/: the network check and the latest ledger with its close time.
+// Rejects with WRONG_NETWORK unless the endpoint serves testnet.
+export async function readRoot(horizonUrl: string): Promise<HorizonRoot> {
+  const url = `${horizonUrl.replace(/\/+$/, '')}/`;
+  const root = (await fetchJson(url)) as {
+    network_passphrase?: unknown;
+    history_latest_ledger?: unknown;
+    history_latest_ledger_closed_at?: unknown;
+  } | null;
+  const closedAt = typeof root?.history_latest_ledger_closed_at === 'string'
+    ? Date.parse(root.history_latest_ledger_closed_at)
+    : NaN;
+  if (
+    typeof root?.network_passphrase !== 'string' ||
+    !Number.isSafeInteger(root.history_latest_ledger) ||
+    Number.isNaN(closedAt)
+  ) {
+    throw new TezgahError('HORIZON_UNAVAILABLE', `${url}: not a Horizon root response`);
+  }
+  if (root.network_passphrase !== NETWORK_PASSPHRASE) {
+    throw new TezgahError('WRONG_NETWORK', `${url} serves "${root.network_passphrase}", not testnet`);
+  }
+  return {
+    networkPassphrase: root.network_passphrase,
+    latestLedger: root.history_latest_ledger as number,
+    latestLedgerCloseTime: Math.floor(closedAt / 1000),
+  };
 }

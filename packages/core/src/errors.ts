@@ -3,6 +3,7 @@ export type TezgahErrorCode =
   | 'INVALID_ORDER_ID'     // outside uint64
   | 'INVALID_ADDRESS'      // the merchant is not a G… public key
   | 'INVALID_HORIZON_URL'  // not an http(s) URL
+  | 'INVALID_TTL'          // ttlSeconds is not a positive safe integer
   | 'WRONG_NETWORK'        // the Horizon root's network_passphrase is not testnet
   | 'HORIZON_UNAVAILABLE'; // network error, timeout, non-2xx response or malformed JSON
 

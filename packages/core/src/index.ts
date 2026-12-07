@@ -20,3 +20,5 @@ export { readRoot, classifyRecord, cursorAfterLedger } from './horizon.js';
 export type { HorizonRoot, HorizonPaymentRecord, Match } from './horizon.js';
 export { createOrder } from './order.js';
 export type { CreateOrderOptions } from './order.js';
+export { OrderWatcher } from './watcher.js';
+export type { SyncInfo, WatcherOptions } from './watcher.js';

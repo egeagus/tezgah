@@ -44,6 +44,7 @@ button:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 .primary { background: var(--brand); border-color: var(--brand); color: var(--brand-text); font-weight: 600; }
+.primary:disabled { color: var(--brand-text); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
 .topbar {

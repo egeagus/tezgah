@@ -133,7 +133,10 @@ The video's main flow is in the English interface; one segment switches to Turki
 | Süre dolduktan sonra geldi | Arrived after expiry | a payment after the order's expiry, listed for the shopkeeper | Done |
 | QR oluştur | Create QR | register button | Done |
 | Ödeme isteğini kopyala | Copy payment request | order screen button | Done |
-| Cüzdan adresi kabul etmiyor mu? Memo kullan | Wallet rejects the address? Use memo instead | switches the device to memo mode | Done |
+| ÖDEME ADRESİ / TUTAR / KALAN TUTAR / MEMO (ÖDEME NOTU) | PAY TO / AMOUNT / REMAINING / MEMO | order screen rows under the QR, each with its own Copy button | Done |
+| Kopyala | Copy | copies one row's address, amount or memo | Done |
+| Varlık ayrıntıları | Asset details | order screen section that holds the USDC issuer | Done |
+| Müşterinin cüzdanı adres geçersiz mi diyor? Memo kullan | Customer's wallet says the address is invalid? Use memo instead | switches the device to memo mode | Done |
 
 ### Pay a test order with Varial (formerly Freighter) on testnet
 
@@ -145,17 +148,17 @@ The video's main flow is in the English interface; one segment switches to Turki
 4. Get test USDC at https://faucet.circle.com: choose Stellar Testnet and paste your address (a captcha; 20 USDC
    per address every 2 hours).
 5. Open the demo URL (Deliverable 2 table). Type an amount, for example 1, and tap "Create QR" ("QR oluştur").
-   Under the QR the order screen shows, each with a Copy button: "Pay to" (an address starting with M), the
-   amount next to "USDC", and the USDC issuer.
-6. In Varial: Send, paste the M… address, choose USDC, enter exactly the amount shown, review and confirm. Do not
-   add a memo.
+   Under the QR the order screen shows two rows, each with its own "Copy" button: "PAY TO" (an address starting
+   with M) and "AMOUNT" (in USDC). The USDC issuer is under "Asset details".
+6. In Varial: Send, paste the M… address copied from "PAY TO", choose USDC, enter exactly the amount copied from
+   "AMOUNT", review and confirm. Do not add a memo.
 7. The counter screen changes from WAITING to **CONFIRMED** and lists the payment with its full transaction hash.
    Click the hash: stellar.expert (testnet) shows the USDC payment from issuer GBBD47IF…LLFLA5 to the merchant's
    M… address.
 
-If Varial refuses the M… address, tap "Wallet rejects the address? Use memo instead" on the order screen: it then
-shows the merchant's G… address and a Memo (the order number). Send the USDC to the G… address with the order
-number as the memo.
+If Varial refuses the M… address, tap "Customer's wallet says the address is invalid? Use memo instead" on the
+order screen: "PAY TO" then shows the merchant's G… address and a "MEMO" row shows the order number, each with its
+own "Copy" button. Send the USDC to the G… address with the order number as the memo.
 
 |Walkthrough | Transaction | Status |
 |---|---|---|

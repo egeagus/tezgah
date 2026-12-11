@@ -63,7 +63,7 @@ sequenceDiagram
   HZ-->>Core: testnet, ledger N closed at T
   Core-->>POS: order: random 8-digit id, expires at T + 15 min (ledger time)
   POS->>Core: watcher.track(order), before the request is shown
-  POS-->>Shop: SEP-7 request built with Sep7Pay (QR, Open in wallet, Copy)
+  POS-->>Shop: SEP-7 request built with Sep7Pay (QR, Copy payment request, Copy address and amount)
   Cust->>L: payment signed in the customer's own wallet, to M... or to G... with the order id as memo
   loop every 5 s while an order is open, every 30 s when all are final
     Core->>HZ: GET /accounts/G/payments?cursor=c&order=asc&limit=200&join=transactions

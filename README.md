@@ -12,6 +12,8 @@
 An open-source USDC toolkit on Stellar that never holds a key: a counter app that confirms a specific order on the merchant's device, and a Soroban contract that records why and when a subscription charge failed.
 Stellar testnet only.
 
+**Website:** [tezgah-site-inky.vercel.app](https://tezgah-site-inky.vercel.app)
+
 [![Stellar](https://img.shields.io/badge/Stellar-testnet%20only-7B3FE4)](https://stellar.org)
 [![USDC](https://img.shields.io/badge/USDC-Circle%20issuer%20only-2775CA)](https://www.circle.com/usdc)
 [![Packages](https://img.shields.io/badge/npm-3%20packages-CB3837?logo=npm&logoColor=white)](#the-three-packages)
@@ -69,7 +71,7 @@ The demo URL of the counter app is in [EVIDENCE.md](EVIDENCE.md).
 
 1. The shopkeeper types an amount and taps **Create QR**.
 2. `@tezgah/core` creates the order and starts watching the merchant's payments **before** the app shows the request.
-3. The app shows a SEP-7 `web+stellar:pay` request as a QR code, an **Open in wallet** link and a **Copy payment request** button. It fixes the destination, the exact amount and Circle's USDC issuer, and it is built with `Sep7Pay` from SDF's `@stellar/typescript-wallet-sdk`; Tezgah writes no URI builder of its own.
+3. The app shows a SEP-7 `web+stellar:pay` request as a QR code and a **Copy payment request** button; under the QR, the address and the amount each have their own **Copy** button, for wallets that cannot scan it. The request fixes the destination, the exact amount and Circle's USDC issuer, and it is built with `Sep7Pay` from SDF's `@stellar/typescript-wallet-sdk`; Tezgah writes no URI builder of its own.
 4. The customer pays from their own wallet. The money goes straight to the merchant's account.
 5. The screen turns from `WAITING` to the final state as soon as the payment's ledger is read. A Stellar payment is final once it is in a closed ledger, so there is no "received but unconfirmed" state.
 6. The shopkeeper gets an on-screen receipt (order, amount, state, transaction hashes) to save as a PNG or share.
@@ -100,7 +102,7 @@ What core checks:
 ### How an order is identified
 
 - **Muxed address (default).** Each order gets a muxed address (SEP-23 / CAP-27): the merchant's address plus a numeric order ID. The customer types nothing. Order IDs are random 8-digit numbers.
-- **Memo mode.** If a customer's wallet rejects that address, the shopkeeper taps **Wallet rejects the address? Use memo instead** once. The same order is redrawn as the merchant's plain `G…` address plus the order ID as a text memo, and that device stays in memo mode for later orders until it is turned off in Settings.
+- **Memo mode.** If a customer's wallet rejects that address, the shopkeeper taps **Customer's wallet says the address is invalid? Use memo instead** once. The same order is redrawn as the merchant's plain `G…` address plus the order ID as a text memo, and that device stays in memo mode for later orders until it is turned off in Settings.
 
 A payment to either form matches the order. There is no automatic detection and no third method, and no order is ever identified by a small change in the amount.
 

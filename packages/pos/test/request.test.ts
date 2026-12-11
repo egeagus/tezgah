@@ -116,9 +116,13 @@ describe('request', () => {
     }
   });
 
-  it('percentEncodeSpaces leaves the scheme and a literal %2B alone', () => {
-    expect(percentEncodeSpaces('web+stellar:pay?memo=a%2Bb+c&x=1')).toBe('web+stellar:pay?memo=a%2Bb%20c&x=1');
-    expect(percentEncodeSpaces('web+stellar:pay')).toBe('web+stellar:pay');
+  it('percentEncodeSpaces leaves the scheme and a literal %2B alone', async () => {
+    // The scheme and path exactly as Sep7Pay writes them (this package never spells them out).
+    const uri = await paymentUri(paymentTarget(MERCHANT, ORDER_ID, 'muxed'), AMOUNT);
+    const prefix = uri.slice(0, uri.indexOf('?'));
+    expect(prefix).toContain('+');
+    expect(percentEncodeSpaces(`${prefix}?memo=a%2Bb+c&x=1`)).toBe(`${prefix}?memo=a%2Bb%20c&x=1`);
+    expect(percentEncodeSpaces(prefix)).toBe(prefix);
   });
 
   it('the QR asks for the remaining amount while UNDERPAID and for nothing once paid or expired', () => {

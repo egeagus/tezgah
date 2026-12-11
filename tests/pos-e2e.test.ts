@@ -138,10 +138,23 @@ async function payRequest(uri: string): Promise<string> {
   return pay(request.destination!, parseAmount(request.amount!), request.memo);
 }
 
-// Waits until the order screen shows `label` (the localized state) and returns the code under it.
+// Orders, Settings and the language switch are in the header menu.
+async function fromMenu(page: Page, name: string): Promise<void> {
+  await page.locator('[data-action="menu"]').click();
+  await page.locator('#menu').getByRole('button', { name, exact: true }).click();
+}
+
+// The state's code as shown on screen: beside a translated label, or the label itself where the two
+// are the same (English WAITING), so the screen never prints it twice.
+async function stateCode(page: Page): Promise<string | null> {
+  const code = page.locator('[data-status] [data-state-code]');
+  return (await code.count()) > 0 ? code.textContent() : page.locator('[data-status] .label').textContent();
+}
+
+// Waits until the order screen shows `label` (the localized state) and returns the code shown with it.
 async function stateShown(page: Page, label: string, timeout = 30_000): Promise<string | null> {
   await page.locator('[data-status] .label').filter({ hasText: new RegExp(`^${label}$`) }).waitFor({ timeout });
-  return page.locator('[data-state-code]').textContent();
+  return stateCode(page);
 }
 
 // The countdown in seconds ("Time left: 14:58" -> 898).
@@ -151,11 +164,16 @@ async function secondsLeft(page: Page): Promise<number> {
   return Number(match![1]) * 60 + Number(match![2]);
 }
 
-// None of the three parts of the request is in the DOM.
+// Neither part of the request (the QR and "Copy payment request") is in the DOM.
 async function expectNoRequest(page: Page): Promise<void> {
   expect(await page.locator('canvas').count()).toBe(0);
-  expect(await page.locator('[data-request-link]').count()).toBe(0);
   expect(await page.locator('[data-request-copy]').count()).toBe(0);
+}
+
+// No link on the page opens the request: the app has no "open in a wallet app" link, since no iOS
+// app handles one.
+async function expectNoRequestLink(page: Page, uri: string): Promise<void> {
+  expect(await page.evaluate((u) => Array.from(document.querySelectorAll('a')).some((a) => a.getAttribute('href') === u), uri)).toBe(false);
 }
 
 describe('pos-e2e', () => {
@@ -167,11 +185,13 @@ describe('pos-e2e', () => {
       await page.getByText('Enter the amount (USDC)').waitFor();
       await page.getByRole('button', { name: 'Create QR' }).waitFor();
 
-      await page.locator('[data-action="lang"][data-lang="tr"]').first().click();
+      await fromMenu(page, 'TR');
       await expect.poll(() => page.locator('html').getAttribute('lang')).toBe('tr');
       await page.getByText('Tutarı girin (USDC)').waitFor();
       await page.getByRole('button', { name: 'QR oluştur' }).waitFor();
-      await page.getByRole('button', { name: 'Ayarlar' }).waitFor();
+      await page.getByRole('button', { name: 'Menü' }).click();
+      await page.locator('#menu').getByRole('button', { name: 'Ayarlar' }).waitFor();
+      await page.keyboard.press('Escape');
       expect(await page.getByText('Enter the amount (USDC)').count()).toBe(0);
       // The decimal key follows the language: "," in Turkish.
       expect(await page.locator('[data-key="decimal"]').textContent()).toBe(',');
@@ -181,9 +201,10 @@ describe('pos-e2e', () => {
       await expect.poll(() => page.locator('html').getAttribute('lang')).toBe('tr');
       await page.getByText('Tutarı girin (USDC)').waitFor();
 
-      await page.locator('[data-action="lang"][data-lang="en"]').first().click();
+      await fromMenu(page, 'EN');
       await expect.poll(() => page.locator('html').getAttribute('lang')).toBe('en');
-      await page.getByRole('button', { name: 'Settings' }).waitFor();
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.locator('#menu').getByRole('button', { name: 'Settings' }).waitFor();
       expect(await page.locator('[data-key="decimal"]').textContent()).toBe('.');
     } finally {
       await page.context().close();
@@ -193,7 +214,7 @@ describe('pos-e2e', () => {
   it('settings reject an invalid merchant with a translated error and save a valid one', async () => {
     const page = await openApp({ locale: 'tr-TR' });
     try {
-      await page.getByRole('button', { name: 'Ayarlar' }).click();
+      await fromMenu(page, 'Ayarlar');
       const merchant = page.locator('input[name="merchant"]');
       // The build's default merchant is filled in.
       expect(await merchant.inputValue()).toBe(MERCHANT);
@@ -207,7 +228,7 @@ describe('pos-e2e', () => {
       await page.getByText('Tutarı girin (USDC)').waitFor(); // saved: back on the register
 
       await page.reload();
-      await page.getByRole('button', { name: 'Ayarlar' }).click();
+      await fromMenu(page, 'Ayarlar');
       expect(await page.locator('input[name="merchant"]').inputValue()).toBe(accounts.evidence.merchant);
     } finally {
       await page.context().close();
@@ -239,9 +260,9 @@ describe('pos-e2e', () => {
       const decoded = jsQR.default(Uint8ClampedArray.from(image.pixels), image.width, image.height);
       expect(decoded?.data).toBe(uri);
 
-      // "Open in wallet" and "Copy payment request" carry the same request as the QR.
-      expect(await page.locator('[data-request-link]').getAttribute('href')).toBe(uri);
+      // "Copy payment request" carries the same request as the QR, and no link opens it.
       expect(await page.locator('[data-request-copy]').getAttribute('data-copy')).toBe(uri);
+      await expectNoRequestLink(page, uri);
     } finally {
       await page.context().close();
     }
@@ -255,7 +276,7 @@ describe('pos-e2e', () => {
       expect(parsePay((await canvas.getAttribute('data-uri'))!).destination).toBe(muxedAddress(MERCHANT, BigInt(orderId)));
 
       // The same order is redrawn as the plain address plus a memo carrying the order id.
-      await page.getByRole('button', { name: 'Wallet rejects the address? Use memo instead' }).click();
+      await page.getByRole('button', { name: "Customer's wallet says the address is invalid? Use memo instead" }).click();
       const memoCanvas = page.locator('canvas[data-uri*="memo_type=MEMO_TEXT"]');
       await memoCanvas.waitFor();
       const uri = (await memoCanvas.getAttribute('data-uri'))!;
@@ -265,13 +286,12 @@ describe('pos-e2e', () => {
       expect(request.memoType as string).toBe('MEMO_TEXT');
       expect(request.amount).toBe('2');
       expect(await page.locator('[data-order-id]').textContent()).toBe(orderId);
-      expect(await page.locator('[data-request-link]').getAttribute('href')).toBe(uri);
       expect(await page.locator('[data-request-copy]').getAttribute('data-copy')).toBe(uri);
-      expect(await page.getByRole('button', { name: 'Wallet rejects the address? Use memo instead' }).count()).toBe(0);
+      expect(await page.getByRole('button', { name: "Customer's wallet says the address is invalid? Use memo instead" }).count()).toBe(0);
 
       // The device stays in memo mode: after a reload the setting is on and a new order is a memo order.
       await page.reload();
-      await page.getByRole('button', { name: 'Settings' }).click();
+      await fromMenu(page, 'Settings');
       expect(await page.locator('input[name="memoMode"]').isChecked()).toBe(true);
       await page.getByRole('button', { name: 'Register' }).click();
       const next = parsePay((await (await createOrderFor(page, ['3'], 'Create QR')).getAttribute('data-uri'))!);
@@ -294,7 +314,7 @@ describe('pos-e2e', () => {
       expect(await stateShown(page, 'ONAYLANDI')).toBe('CONFIRMED');
       const link = page.getByRole('link', { name: hash, exact: true });
       expect(await link.getAttribute('href')).toBe(`https://stellar.expert/explorer/testnet/tx/${hash}`);
-      // A paid order asks for nothing: no QR, no "Open in wallet", no "Copy payment request".
+      // A paid order asks for nothing: no QR, no "Copy payment request".
       await expectNoRequest(page);
     } finally {
       await page.context().close();
@@ -310,7 +330,7 @@ describe('pos-e2e', () => {
       const partHash = await pay(first.destination!, 15_000_000n); // 1.50 of 2.00
       expect(await stateShown(page, 'EKSİK ÖDEME')).toBe('UNDERPAID');
 
-      // The QR, the link and the copy button carry one request for the remaining 0.50, to the same order.
+      // The QR and the copy button carry one request for the remaining 0.50, to the same order.
       const rest = page.locator('canvas[data-uri*="amount=0.5&"]');
       await rest.waitFor({ timeout: 30_000 });
       expect(await page.locator('canvas').count()).toBe(1);
@@ -318,7 +338,6 @@ describe('pos-e2e', () => {
       const request = parsePay(uri);
       expect(request.amount).toBe('0.5');
       expect(request.destination).toBe(first.destination);
-      expect(await page.locator('[data-request-link]').getAttribute('href')).toBe(uri);
       expect(await page.locator('[data-request-copy]').getAttribute('data-copy')).toBe(uri);
 
       const topUpHash = await payRequest(uri);
@@ -334,7 +353,7 @@ describe('pos-e2e', () => {
   it('a memo-mode payment confirms', async () => {
     const page = await openApp({ locale: 'tr-TR' });
     try {
-      await page.getByRole('button', { name: 'Ayarlar' }).click();
+      await fromMenu(page, 'Ayarlar');
       await page.locator('input[name="memoMode"]').check();
       await page.getByRole('button', { name: 'Kaydet' }).click();
       await page.getByText('Tutarı girin (USDC)').waitFor();
@@ -368,7 +387,7 @@ describe('pos-e2e', () => {
 
       const hash = await payRequest(uri);
       // The payment is on the ledger, but the device cannot see it, and the drop changes no state.
-      expect(await page.locator('[data-state-code]').textContent()).toBe('WAITING');
+      expect(await stateCode(page)).toBe('WAITING');
 
       await page.context().setOffline(false);
       expect(await stateShown(page, 'CONFIRMED', 20_000)).toBe('CONFIRMED');
@@ -392,7 +411,7 @@ describe('pos-e2e', () => {
       await again.waitFor();
       expect(await page.locator('[data-order-id]').textContent()).toBe(orderId);
       expect(await again.getAttribute('data-uri')).toBe(uri);
-      expect(await page.locator('[data-state-code]').textContent()).toBe('WAITING');
+      expect(await stateCode(page)).toBe('WAITING');
 
       // The countdown goes on from the order's expiry: it did not restart, and it is still running.
       const after = await secondsLeft(page);
@@ -432,7 +451,7 @@ describe('pos-e2e', () => {
       expect(await page.locator('[data-order-id]').textContent()).toBe(seeded.id.toString());
 
       expect(await stateShown(page, 'SÜRESİ DOLDU')).toBe('EXPIRED');
-      expect(await page.locator('[data-countdown]').textContent()).toBe('');
+      expect(await page.locator('[data-countdown]').count()).toBe(0);
       await expectNoRequest(page);
     } finally {
       await page.context().close();
@@ -451,10 +470,10 @@ describe('pos-e2e', () => {
       const receipt = page.locator('#screen-receipt');
       await receipt.getByRole('heading', { name: 'Tezgah · Payment receipt' }).waitFor();
       expect(await receipt.locator('[data-order-id]').textContent()).toBe(orderId);
-      expect(await receipt.locator('.amount').textContent()).toBe('0.10 USDC'); // the expected amount
-      await receipt.getByText('Received: 0.10 USDC').waitFor();
+      expect(await receipt.locator('[data-expected]').textContent()).toBe('0.10 USDC');
+      expect(await receipt.locator('[data-received]').textContent()).toBe('0.10 USDC');
       expect(await receipt.locator('[data-status] .label').textContent()).toBe('CONFIRMED');
-      expect(await receipt.locator('[data-state-code]').textContent()).toBe('CONFIRMED');
+      expect(await receipt.locator('[data-status] [data-state-code]').count()).toBe(0); // English: not printed twice
       expect(await receipt.getByRole('link', { name: hash, exact: true }).getAttribute('href')).toBe(
         `https://stellar.expert/explorer/testnet/tx/${hash}`,
       );
@@ -469,7 +488,8 @@ describe('pos-e2e', () => {
       expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
       expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([720, 1080]); // IHDR width, height
 
-      await receipt.getByRole('button', { name: 'Back' }).click();
+      // Back is the header arrow.
+      await page.getByRole('button', { name: 'Back' }).click();
       expect(await stateShown(page, 'CONFIRMED')).toBe('CONFIRMED');
     } finally {
       await page.context().close();
@@ -524,10 +544,10 @@ describe('pos-e2e', () => {
         await fits('register');
         await createOrderFor(page, [], 'QR oluştur');
         await fits('order');
-        await page.getByRole('button', { name: 'Siparişler' }).click();
+        await fromMenu(page, 'Siparişler');
         await page.locator('[data-orders] li').first().waitFor();
         await fits('orders');
-        await page.getByRole('button', { name: 'Ayarlar' }).click();
+        await fromMenu(page, 'Ayarlar');
         await page.locator('input[name="merchant"]').waitFor();
         await fits('settings');
       } finally {
@@ -549,7 +569,7 @@ describe('pos-e2e', () => {
       const canvas = await createOrderFor(page, ['1'], 'Create QR');
       const orderId = BigInt((await page.locator('[data-order-id]').textContent())!);
       const destination = parsePay((await canvas.getAttribute('data-uri'))!).destination;
-      await page.getByRole('button', { name: 'Settings' }).click();
+      await fromMenu(page, 'Settings');
       const merchant = await page.locator('input[name="merchant"]').inputValue();
       expect(isValidMerchant(merchant)).toBe(true);
       expect(destination).toBe(muxedAddress(merchant, orderId));

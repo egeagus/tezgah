@@ -16,14 +16,19 @@ export function assetLabel(asset: string): string {
   return `${code} (${issuer.slice(0, 4)}…${issuer.slice(-4)})`;
 }
 
+export type PaymentFlag = 'order.refund' | 'order.late' | 'order.pathPayment';
+
 // A payment's flags: refund needed (not Circle USDC), arrived after expiry, XLM -> USDC path payment.
+export function paymentFlags(order: Order, p: Payment): PaymentFlag[] {
+  const flags: PaymentFlag[] = [];
+  if (needsRefund(p)) flags.push('order.refund');
+  if (isLate(order, p)) flags.push('order.late');
+  if (p.sourceAsset === 'XLM' && isUsdc(p)) flags.push('order.pathPayment');
+  return flags;
+}
+
 export function paymentTags(order: Order, p: Payment, lang: Lang): string[] {
-  const text = TABLES[lang];
-  const tags: string[] = [];
-  if (needsRefund(p)) tags.push(text['order.refund']);
-  if (isLate(order, p)) tags.push(text['order.late']);
-  if (p.sourceAsset === 'XLM' && isUsdc(p)) tags.push(text['order.pathPayment']);
-  return tags;
+  return paymentFlags(order, p).map((flag) => TABLES[lang][flag]);
 }
 
 export function shortAddress(address: string): string {
@@ -58,10 +63,11 @@ export function receiptLines(order: Order, lang: Lang): string[] {
 const WIDTH = 720;
 const MIN_HEIGHT = 1080;
 const MARGIN = 48;
+// The app's own fonts (embedded and precached, see style.css), with system fallbacks.
 const FONTS = {
-  title: 'bold 32px system-ui, sans-serif',
-  text: '24px system-ui, sans-serif',
-  hash: '20px ui-monospace, Menlo, Consolas, monospace',
+  title: '700 32px "Schibsted Grotesk", system-ui, sans-serif',
+  text: '24px "Schibsted Grotesk", system-ui, sans-serif',
+  hash: '20px "Martian Mono", ui-monospace, Menlo, Consolas, monospace',
 } as const;
 const HASH = /^[0-9a-f]{64}$/;
 
@@ -97,6 +103,8 @@ export async function receiptPng(order: Order, lang: Lang): Promise<File> {
   canvas.width = WIDTH;
   canvas.height = MIN_HEIGHT;
   const ctx = canvas.getContext('2d')!;
+  // A canvas draws only fonts that are already loaded; without them it falls back to the system font.
+  await Promise.all(Object.values(FONTS).map((font) => document.fonts.load(font))).catch(() => undefined);
   const rows: { font: string; size: number; text: string }[] = [];
   receiptLines(order, lang).forEach((line, i) => {
     const font = i === 0 ? FONTS.title : HASH.test(line) ? FONTS.hash : FONTS.text;
@@ -108,7 +116,7 @@ export async function receiptPng(order: Order, lang: Lang): Promise<File> {
   canvas.height = Math.max(MIN_HEIGHT, Math.ceil(height)); // resizing clears the canvas and its state
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#1a1f1d';
+  ctx.fillStyle = '#0e1116'; // ink
   ctx.textBaseline = 'top';
   let y = MARGIN;
   for (const row of rows) {
@@ -119,6 +127,12 @@ export async function receiptPng(order: Order, lang: Lang): Promise<File> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (blob === null) throw new Error('the receipt image could not be drawn');
   return new File([blob], `tezgah-${order.id}.png`, { type: 'image/png' });
+}
+
+// Whether the device can share the PNG itself; when it cannot, Save is the receipt's main action.
+export function canShareFiles(): boolean {
+  const probe = new File([], 'tezgah.png', { type: 'image/png' });
+  return navigator.canShare?.({ files: [probe] }) ?? false;
 }
 
 // Saves the PNG through a download link.

@@ -108,9 +108,12 @@ function langButtons(): string {
     .join('');
 }
 
+// The Tezgah mark: an ink receipt slip with a torn bottom edge and two bars, on a 100 x 100 grid.
+const LOGO = `<span class="tile"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M24 12H76V84L67.3 77 58.7 84 50 77 41.3 84 32.7 77 24 84Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M37 34H63M37 52H55" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span>`;
+
 function renderHeader(): void {
   $('#topbar').innerHTML = `
-    <button type="button" class="brand" data-action="go" data-screen="register" aria-label="${esc(t('nav.register'))}">${esc(t('app.name'))}</button>
+    <button type="button" class="brand" data-action="go" data-screen="register" aria-label="${esc(t('nav.register'))}">${LOGO}${esc(t('app.name'))}</button>
     <span class="net" data-net><span class="dot" aria-hidden="true"></span><span data-net-text></span></span>
     <span class="lang" role="group" aria-label="${esc(t('nav.language'))}">${langButtons()}</span>
     <nav class="nav">

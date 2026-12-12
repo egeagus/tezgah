@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tezgah · Paid, exactly.</title>
+<title data-i18n="t.home">Tezgah · Paid, exactly.</title>
 <meta name="description" content="Tezgah tells a shop whether one order was paid in full, in USDC, on the shop's own phone. Open-source reference code on Stellar testnet. No server, no API key, and it never holds a key.">
 <meta name="theme-color" content="#F2F3F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1317" media="(prefers-color-scheme: dark)">
@@ -14,17 +14,12 @@
 <script src="assets/site.js" defer></script>
 </head>
 <body>
-<!-- shared symbols: the logo (the ink receipt mark), the six state marks, and the QR drawn in the hero -->
+<!-- symbols: the logo (the ink receipt mark), and the marks and the QR drawn in the hero -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="logo" viewBox="0 0 100 100"><path d="M24 12H76V84L67.3 77 58.7 84 50 77 41.3 84 32.7 77 24 84Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M37 34H63M37 52H55" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
     <symbol id="m-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
-    <symbol id="m-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
-    <symbol id="m-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="m-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="m-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
-    <symbol id="i-bksp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L2.5 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></symbol>
     <symbol id="i-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></symbol>
     <symbol id="qr" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect width="37" height="37" style="fill:var(--qr-bg)"/><path style="fill:var(--qr-ink)" d="M4 4h7v1h-7zM13 4h1v1h-1zM15 4h2v1h-2zM20 4h2v1h-2zM23 4h2v1h-2zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h2v1h-2zM21 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM22 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM13 7h1v1h-1zM15 7h4v1h-4zM21 7h1v1h-1zM23 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h2v1h-2zM15 8h2v1h-2zM18 8h1v1h-1zM21 8h1v1h-1zM23 8h2v1h-2zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h3v1h-3zM19 9h2v1h-2zM22 9h2v1h-2zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM14 11h1v1h-1zM16 11h6v1h-6zM23 11h2v1h-2zM5 12h3v1h-3zM10 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM23 12h3v1h-3zM30 12h1v1h-1zM32 12h1v1h-1zM4 13h1v1h-1zM6 13h4v1h-4zM11 13h2v1h-2zM15 13h1v1h-1zM21 13h4v1h-4zM27 13h4v1h-4zM4 14h1v1h-1zM6 14h5v1h-5zM12 14h1v1h-1zM14 14h2v1h-2zM19 14h3v1h-3zM23 14h1v1h-1zM25 14h2v1h-2zM28 14h4v1h-4zM5 15h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM17 15h1v1h-1zM21 15h2v1h-2zM24 15h2v1h-2zM27 15h2v1h-2zM30 15h3v1h-3zM7 16h1v1h-1zM9 16h2v1h-2zM14 16h2v1h-2zM20 16h1v1h-1zM23 16h1v1h-1zM26 16h4v1h-4zM31 16h2v1h-2zM6 17h1v1h-1zM8 17h1v1h-1zM11 17h4v1h-4zM16 17h1v1h-1zM18 17h1v1h-1zM22 17h2v1h-2zM26 17h1v1h-1zM28 17h2v1h-2zM31 17h1v1h-1zM4 18h1v1h-1zM9 18h2v1h-2zM12 18h2v1h-2zM15 18h1v1h-1zM17 18h2v1h-2zM23 18h2v1h-2zM29 18h2v1h-2zM4 19h4v1h-4zM9 19h1v1h-1zM11 19h3v1h-3zM17 19h1v1h-1zM19 19h2v1h-2zM23 19h2v1h-2zM27 19h3v1h-3zM32 19h1v1h-1zM4 20h1v1h-1zM7 20h6v1h-6zM15 20h4v1h-4zM21 20h1v1h-1zM24 20h1v1h-1zM28 20h3v1h-3zM32 20h1v1h-1zM4 21h2v1h-2zM7 21h3v1h-3zM11 21h2v1h-2zM17 21h2v1h-2zM24 21h1v1h-1zM26 21h1v1h-1zM32 21h1v1h-1zM4 22h4v1h-4zM9 22h2v1h-2zM12 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM20 22h1v1h-1zM22 22h3v1h-3zM26 22h1v1h-1zM28 22h2v1h-2zM32 22h1v1h-1zM4 23h1v1h-1zM7 23h1v1h-1zM14 23h4v1h-4zM21 23h1v1h-1zM24 23h1v1h-1zM26 23h2v1h-2zM29 23h1v1h-1zM6 24h2v1h-2zM10 24h1v1h-1zM12 24h3v1h-3zM16 24h1v1h-1zM20 24h3v1h-3zM24 24h9v1h-9zM13 25h3v1h-3zM17 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h2v1h-2zM4 26h7v1h-7zM12 26h3v1h-3zM18 26h2v1h-2zM22 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM32 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM16 27h2v1h-2zM19 27h3v1h-3zM23 27h2v1h-2zM28 27h2v1h-2zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM20 28h1v1h-1zM24 28h7v1h-7zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM13 29h1v1h-1zM15 29h2v1h-2zM18 29h2v1h-2zM21 29h1v1h-1zM23 29h2v1h-2zM27 29h1v1h-1zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h2v1h-2zM16 30h1v1h-1zM19 30h2v1h-2zM22 30h2v1h-2zM27 30h1v1h-1zM29 30h1v1h-1zM32 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM15 31h4v1h-4zM20 31h1v1h-1zM22 31h1v1h-1zM27 31h1v1h-1zM32 31h1v1h-1zM4 32h7v1h-7zM13 32h9v1h-9zM23 32h1v1h-1zM25 32h1v1h-1zM27 32h1v1h-1zM29 32h1v1h-1z"/></symbol>
   </defs>
@@ -32,12 +27,11 @@
 <div class="live" aria-live="polite" id="live"></div>
 
 <header class="navpill" aria-label="Site" data-i18n-attr="aria-label:a.site">
-  <a class="lockup" href="#top"><span class="tile"><svg aria-hidden="true"><use href="#logo"/></svg></span>Tezgah</a>
-  <nav class="links" aria-label="Sections" data-i18n-attr="aria-label:a.sections">
-    <a href="#how" data-i18n="nav.how">How it works</a>
-    <a href="#counter" data-i18n="nav.counter">At the counter</a>
-    <a href="#dunning" data-i18n="nav.dunning">Subscriptions</a>
-    <a href="#proof" data-i18n="nav.proof">Proof</a>
+  <a class="lockup" href="./"><span class="tile"><svg aria-hidden="true"><use href="#logo"/></svg></span>Tezgah</a>
+  <nav class="links" aria-label="Pages" data-i18n-attr="aria-label:a.pages">
+    <a href="counter.html" data-i18n="nav.counter">Counter</a>
+    <a href="subscriptions.html" data-i18n="nav.subs">Subscriptions</a>
+    <a href="proof.html" data-i18n="nav.proof">Proof</a>
   </nav>
   <button class="langbtn" id="lang" type="button" lang="tr" aria-label="Türkçe" hidden>TR</button>
   <a class="btn btn-p btn-sm" href="https://tezgah-six.vercel.app" data-i18n="cta.demo">Open the demo</a>
@@ -53,7 +47,7 @@
           <p class="lead" data-i18n="hero.lead">Tezgah tells a shop whether one order was paid in full, in USDC, on the shop's own phone. No server, no API key, and it never holds a key.</p>
           <div class="ctas">
             <a class="btn btn-p" href="https://tezgah-six.vercel.app" data-i18n="cta.demo">Open the demo</a>
-            <a class="btn btn-s" href="#proof" data-i18n="cta.proof">See the proof</a>
+            <a class="btn btn-s" href="proof.html" data-i18n="cta.proof">See the proof</a>
           </div>
         </div>
         <div class="scene-wrap">
@@ -159,293 +153,28 @@
           </div>
         </div>
       </div>
-      <div class="foot">
-        <p data-i18n="hero.foot1"><b>Stellar testnet</b> <span>· no real money</span></p>
-        <p><span data-i18n="hero.foot2">From the Stellar Türkiye chapter · MIT</span></p>
-      </div>
     </div>
   </section>
 
-  <!-- 01 -->
-  <section class="band" id="how" aria-labelledby="how-h">
+  <section class="band" id="product" aria-labelledby="prod-h">
     <div class="wrap ledger">
-      <div class="margin"><span class="eb" data-i18n="how.eb">01 · HOW IT WORKS</span><span class="ln" data-i18n="how.ln">three steps, one order</span></div>
+      <div class="margin"><span class="eb" data-i18n="prod.eb">THE PRODUCT</span><span class="ln" data-i18n="prod.ln">two parts</span></div>
       <div class="entry">
-        <h2 class="h2" id="how-h" data-i18n="how.h">Type it. Scan it. <span class="acc">Know it.</span></h2>
-        <p class="lede" data-i18n="how.lede">A merchant who receives USDC can see money arrive in a wallet. Tezgah answers the harder question for one order: was it paid in full, in the right asset? It reads the ledger from a Horizon endpoint the shop chooses.</p>
-        <div class="steps">
-          <article class="step">
-            <span class="num">01</span>
-            <svg class="ill" viewBox="0 0 320 180" aria-hidden="true">
-              <text x="16" y="44" class="f-ink" font-family="Martian Mono, monospace" font-size="34" font-weight="500">12.50</text>
-              <text x="132" y="44" class="f-slate" font-family="Martian Mono, monospace" font-size="13">USDC</text>
-              <g font-family="Martian Mono, monospace" font-size="13" text-anchor="middle">
-                <rect x="16.5" y="66.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="41.5" y="85" class="f-ink">1</text>
-                <rect x="72.5" y="66.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="97.5" y="85" class="f-ink">2</text>
-                <rect x="128.5" y="66.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="153.5" y="85" class="f-ink">3</text>
-                <rect x="16.5" y="100.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="41.5" y="119" class="f-ink">4</text>
-                <rect x="72.5" y="100.5" width="50" height="28" rx="8" style="fill:var(--ink);stroke:var(--ink)"/><text x="97.5" y="119" class="f-onink">5</text>
-                <rect x="128.5" y="100.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="153.5" y="119" class="f-ink">6</text>
-                <rect x="16.5" y="134.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="41.5" y="153" class="f-ink">.</text>
-                <rect x="72.5" y="134.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="97.5" y="153" class="f-ink">0</text>
-                <rect x="128.5" y="134.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/>
-              </g>
-              <use href="#i-bksp" x="144" y="139" width="20" height="20" style="color:var(--ink)"/>
-              <rect x="196" y="134" width="112" height="29" rx="14.5" style="fill:var(--ink)"/>
-              <text x="252" y="153" text-anchor="middle" class="f-onink" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="12" font-weight="600" data-i18n="s1.create">Create QR</text>
-            </svg>
-            <h3 class="h3" data-i18n="s1.h">Type the amount.</h3>
-            <p data-i18n="s1.p">The shopkeeper types 12.50 and taps Create QR. The order lasts 15 minutes, measured in ledger time.</p>
+        <h2 class="vh" id="prod-h" data-i18n="prod.h">The product</h2>
+        <div class="parts">
+          <article class="part">
+            <span class="eb">@tezgah/core + @tezgah/pos</span>
+            <h3 class="h3" data-i18n="prod.c.h">The counter app</h3>
+            <p data-i18n="prod.c.p">For one order, Tezgah answers: was it paid in full, in the right asset? The customer pays from their own wallet. When the ledger closes, the app reads it: paid exactly, short, over, in the wrong asset, or not at all.</p>
+            <a class="btn-t" href="counter.html" data-i18n="prod.more">Read more</a>
           </article>
-          <article class="step">
-            <span class="num">02</span>
-            <svg class="ill" viewBox="0 0 320 180" aria-hidden="true">
-              <rect x="16.5" y="16.5" width="128" height="128" rx="6" style="fill:var(--qr-bg);stroke:var(--line)"/>
-              <use href="#qr" x="20" y="20" width="121" height="121"/>
-              <g transform="rotate(-8 222 86)">
-                <rect x="190" y="20" width="66" height="128" rx="13" style="fill:var(--device)"/>
-                <rect x="195" y="25" width="56" height="118" rx="9" style="fill:var(--sheet)"/>
-                <path d="M211 82l7 7 14-15" fill="none" style="stroke:var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="223" y="112" text-anchor="middle" class="f-ink" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="9" font-weight="700" data-i18n="sc.sent">Sent</text>
-              </g>
-              <path d="M150 80.5H178" style="stroke:var(--edge)" stroke-dasharray="3 3"/>
-              <path d="M200 160.5H40" style="stroke:var(--ink)" stroke-width="1.4"/>
-              <path d="M46 155l-6 5.5 6 5.5" fill="none" style="stroke:var(--ink)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <text x="208" y="164.5" class="f-ink" font-family="Martian Mono, monospace" font-size="11">GBQF…X3YX</text>
-            </svg>
-            <h3 class="h3" data-i18n="s2.h">The customer pays from their own wallet.</h3>
-            <p data-i18n="s2.p">They scan the QR, or copy the address and amount by hand. They sign in their wallet, and the money goes straight to the shop's account.</p>
-          </article>
-          <article class="step">
-            <span class="num">03</span>
-            <svg class="ill" viewBox="0 0 320 180" aria-hidden="true">
-              <rect x="16" y="16" width="290" height="104" rx="8" style="fill:var(--signal)"/>
-              <path d="M34 48l9 9 18-19" fill="none" style="stroke:var(--on-fill)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-              <text x="34" y="96" class="f-onfill" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="30" font-weight="700" data-i18n="sc.confirmed">CONFIRMED</text>
-              <text x="290" y="52" text-anchor="end" class="f-onfill" font-family="Martian Mono, monospace" font-size="13">12.50 USDC</text>
-              <text x="16" y="150" class="f-slate" font-family="Martian Mono, monospace" font-size="10" letter-spacing="1" data-i18n="s3.also1">ALSO: UNDERPAID · OVERPAID</text>
-              <text x="16" y="168" class="f-slate" font-family="Martian Mono, monospace" font-size="10" letter-spacing="1" data-i18n="s3.also2">WRONG ASSET · EXPIRED</text>
-            </svg>
-            <h3 class="h3" data-i18n="s3.h">The screen says how it was paid.</h3>
-            <p data-i18n="s3.p">When the ledger closes, the app reads it: paid exactly, short, over, in the wrong asset, or not at all. A Stellar payment is final once it is in a closed ledger.</p>
+          <article class="part">
+            <span class="eb">@tezgah/subscription</span>
+            <h3 class="h3" data-i18n="prod.s.h">The subscription contract</h3>
+            <p data-i18n="prod.s.p">On Stellar the recurring pull already works through a token allowance. What was missing is what happens when it fails. This Soroban contract writes past-due with a reason, retries on a fixed schedule, refuses early calls, and cancels when retries and grace run out.</p>
+            <a class="btn-t" href="subscriptions.html" data-i18n="prod.more">Read more</a>
           </article>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 02 -->
-  <section class="band" id="counter" aria-labelledby="counter-h">
-    <div class="wrap ledger">
-      <div class="margin"><span class="eb" data-i18n="ctr.eb">02 · AT THE COUNTER</span><span class="ln">@tezgah/core + @tezgah/pos</span></div>
-      <div class="entry">
-        <h2 class="h2" id="counter-h" data-i18n="ctr.h">Six states, <span class="acc">one answer.</span></h2>
-        <p class="lede" data-i18n="ctr.lede">The state follows the total of Circle USDC received before the order expires, 15 minutes by default, measured in ledger time. Amounts are compared exactly, to the stroop.</p>
-        <div class="states" role="table" aria-label="The six order states" data-i18n-attr="aria-label:a.states">
-          <div class="shead" role="row"><span role="columnheader"><span class="vh" data-i18n="th.mark">Mark</span></span><span class="eb" role="columnheader" data-i18n="th.state">STATE</span><span class="eb" role="columnheader" data-i18n="th.when">WHEN</span><span class="eb" role="columnheader" data-i18n="th.do">WHAT THE SHOPKEEPER DOES</span></div>
-          <div class="srow" role="row"><svg class="mk c-slate" role="cell" aria-hidden="true"><use href="#m-clock"/></svg><div role="cell"><span class="w" data-i18n="st.wait.w">WAITING</span><span class="alt" lang="tr" data-i18n="st.wait.alt" data-lang-tr="en">BEKLENİYOR</span></div><p class="when" role="cell" data-i18n="st.wait.when">No payment yet, and the order has not expired.</p><p class="do" role="cell" data-i18n="st.wait.do">Show the QR.</p></div>
-          <div class="srow" role="row"><svg class="mk c-sig" role="cell" aria-hidden="true"><use href="#m-check"/></svg><div role="cell"><span class="w c-sig" data-i18n="st.conf.w">CONFIRMED</span><span class="alt" lang="tr" data-i18n="st.conf.alt" data-lang-tr="en">ONAYLANDI</span></div><p class="when" role="cell" data-i18n="st.conf.when">The USDC received equals the amount exactly.</p><p class="do" role="cell" data-i18n="st.conf.do">Hand over the goods.</p></div>
-          <div class="srow" role="row"><svg class="mk c-warn" role="cell" aria-hidden="true"><use href="#m-minus"/></svg><div role="cell"><span class="w c-warn" data-i18n="st.under.w">UNDERPAID</span><span class="alt" lang="tr" data-i18n="st.under.alt" data-lang-tr="en">EKSİK ÖDEME</span></div><p class="when" role="cell" data-i18n="st.under.when">Some USDC arrived, but less than the amount.</p><p class="do" role="cell" data-i18n="st.under.do">The QR now asks only for the rest. A top-up that reaches the amount turns it CONFIRMED.</p></div>
-          <div class="srow" role="row"><svg class="mk c-warn" role="cell" aria-hidden="true"><use href="#m-plus"/></svg><div role="cell"><span class="w c-warn" data-i18n="st.over.w">OVERPAID</span><span class="alt" lang="tr" data-i18n="st.over.alt" data-lang-tr="en">FAZLA ÖDEME</span></div><p class="when" role="cell" data-i18n="st.over.when">More USDC arrived than the amount.</p><p class="do" role="cell" data-i18n="st.over.do">Settle the difference with the customer. Tezgah never refunds on its own.</p></div>
-          <div class="srow" role="row"><svg class="mk c-bad" role="cell" aria-hidden="true"><use href="#m-cross"/></svg><div role="cell"><span class="w c-bad" data-i18n="st.wrong.w">WRONG ASSET</span><span class="alt" lang="tr" data-i18n="st.wrong.alt" data-lang-tr="en">YANLIŞ VARLIK</span></div><p class="when" role="cell" data-i18n="st.wrong.when">Every payment is in another asset, in practice XLM.</p><p class="do" role="cell" data-i18n="st.wrong.do">Refund it yourself. It never counts towards the order.</p></div>
-          <div class="srow" role="row"><svg class="mk c-ink" role="cell" aria-hidden="true"><use href="#m-clock"/></svg><div role="cell"><span class="w" data-i18n="st.exp.w">EXPIRED</span><span class="alt" lang="tr" data-i18n="st.exp.alt" data-lang-tr="en">SÜRESİ DOLDU</span></div><p class="when" role="cell" data-i18n="st.exp.when">The order expired with no payment.</p><p class="do" role="cell" data-i18n="st.exp.do">Start a new sale.</p></div>
-        </div>
-        <p class="fn" data-i18n="ctr.fn">A payment that lands after expiry is listed as "Arrived after expiry" for the shopkeeper to resolve. It never changes the state: states are final at expiry. The labels are computed in the app; on stellar.expert a counter payment is an ordinary payment.</p>
-
-        <div class="notes">
-          <div class="note"><h3 class="h3" data-i18n="n1.h">The customer types nothing.</h3><p data-i18n="n1.p">Each order gets its own muxed address, so the order number travels inside the address.</p></div>
-          <div class="note"><h3 class="h3" data-i18n="n2.h">Memo mode, when a wallet refuses.</h3><p data-i18n="n2.p">If a wallet rejects the muxed address, one switch moves the order number into the memo field.</p></div>
-          <div class="note"><h3 class="h3" data-i18n="n3.h">Pay from XLM, judged in USDC.</h3><p data-i18n="n3.p">With a path payment, Tezgah judges the USDC the shop actually received.</p></div>
-          <div class="note"><h3 class="h3" data-i18n="n4.h">A dropped connection loses nothing.</h3><p data-i18n="n4.p">Back online, the app re-reads every payment it missed. The state never changes because of the drop.</p></div>
-        </div>
-
-        <div class="dev">
-          <div>
-            <h3 class="h3" data-i18n="dev.h">For developers.</h3>
-            <p class="sub" data-i18n="dev.p">A TypeScript library that runs in the browser and answers one question: was this order paid exactly? The counter app is a static PWA, in Turkish and English. Host it anywhere.</p>
-            <div class="install">
-              <code>npm install @tezgah/core</code>
-              <span class="tag c-slate" data-i18n="dev.tag">AT RELEASE</span>
-            </div>
-          </div>
-          <pre class="code" aria-label="Quick start" data-i18n-attr="aria-label:a.quick"><code><span class="k">import</span> { createOrder, OrderWatcher, paymentTarget } <span class="k">from</span> '@tezgah/core';
-<span class="k">const</span> order = <span class="k">await</span> createOrder({ merchant, amount: '12.5' });  <span class="c">// 15 minutes, muxed</span>
-<span class="k">const</span> { destination, memo } = paymentTarget(merchant, order.id, order.mode);
-<span class="k">const</span> watcher = <span class="k">new</span> OrderWatcher({ merchant, onOrderChange: (o) =&gt; console.log(o.state) });
-watcher.track(order);                                           <span class="c">// track BEFORE showing the request</span>
-<span class="k">await</span> watcher.start();</code></pre>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 03 the reversed ink block -->
-  <section class="rev" id="dunning" aria-labelledby="dun-h">
-    <div class="wrap ledger">
-      <div class="margin"><span class="eb" data-i18n="dun.eb">03 · WHEN A CHARGE FAILS</span><span class="ln">@tezgah/subscription</span></div>
-      <div class="entry">
-        <h2 class="h2" id="dun-h" data-i18n="dun.h">Three retries, <span class="acc">then a clean stop.</span></h2>
-        <p class="lede" data-i18n="dun.lede">On Stellar the recurring pull already works through a token allowance. What was missing is what happens when it fails. This Soroban contract writes past-due with a reason, retries on a fixed schedule, refuses early calls, and cancels when retries and grace run out. All of it is on chain, where the subscriber can check it.</p>
-
-        <div class="rules">
-          <div class="rule"><span class="eb" data-i18n="r1.eb">RETRIES</span><p data-i18n="r1.p">3 after the first failure, at <span class="mono">1</span>, <span class="mono">2</span> and <span class="mono">4</span> intervals. Anything earlier is refused with <code>TooEarly</code>.</p></div>
-          <div class="rule"><span class="eb" data-i18n="r2.eb">GRACE</span><p data-i18n="r2.p">1 interval, counted from the end of the paid period. <code>is_entitled</code> is true inside grace and false after.</p></div>
-          <div class="rule"><span class="eb" data-i18n="r3.eb">REASONS</span><p><code>InsufficientBalance</code> · <code>AllowanceUnavailable</code> · <code>TransferFailed</code> · <code>BySubscriber</code></p></div>
-          <div class="rule"><span class="eb" data-i18n="r4.eb">NO ADMIN</span><p data-i18n="r4.p">No admin. No upgrade function. The plan is fixed when the instance is deployed. Nobody can redirect funds; a fix ships as a new deployment.</p></div>
-          <div class="rule"><span class="eb" data-i18n="r5.eb">NO BACK-CHARGE</span><p data-i18n="r5.p">A late successful retry buys one period from when it lands, never the time without service.</p></div>
-        </div>
-
-        <div class="tlbox">
-          <p class="eb" style="margin-bottom:14px" data-i18n="tl.eb">THE EVIDENCE RUN · 1 USDC EVERY 5 MIN · 2026-12-07 UTC</p>
-          <svg class="tl" viewBox="0 0 1000 240" role="img" aria-label="Timeline of the evidence run. Charged at 20:31:49. Past due 1 at 20:36:54, then retries after 5, 10 and 20 minutes. Past due 4 at 21:12:09. Canceled at 21:12:14." data-i18n-attr="aria-label:a.tl">
-            <!-- retry brackets -->
-            <path d="M148 58v-8H256v8M256 58v-8H471v8M471 58v-8H898v8" fill="none" style="stroke:var(--rev-edge)" stroke-width="1.2"/>
-            <text x="202" y="40" text-anchor="middle" class="mu" font-size="12" data-i18n="tl.b1">+5 min · 1</text>
-            <text x="363" y="40" text-anchor="middle" class="mu" font-size="12" data-i18n="tl.b2">+10 min · 2</text>
-            <text x="684" y="40" text-anchor="middle" class="mu" font-size="12" data-i18n="tl.b3">+20 min · 4 intervals</text>
-            <!-- axis -->
-            <path d="M40 130.5H900" style="stroke:var(--rev-edge)" stroke-width="1.5"/>
-            <path d="M900 130.5H960" style="stroke:var(--rev-bad)" stroke-width="1.5" stroke-dasharray="3 4"/>
-            <!-- events -->
-            <circle cx="40" cy="130.5" r="7" class="sg"/>
-            <circle cx="148" cy="130.5" r="7" class="wn"/>
-            <circle cx="256" cy="130.5" r="7" class="wn"/>
-            <circle cx="471" cy="130.5" r="7" class="wn"/>
-            <circle cx="898" cy="130.5" r="7" class="wn"/>
-            <rect x="905" y="123.5" width="14" height="14" class="bd"/>
-            <text x="40" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.charged">Charged</text>
-            <text x="40" y="88" class="mu" font-size="11">1 USDC</text>
-            <text x="148" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd1">Past due 1</text>
-            <text x="148" y="88" class="mu" font-size="11">InsufficientBalance</text>
-            <text x="256" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd2">Past due 2</text>
-            <text x="471" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd3">Past due 3</text>
-            <text x="890" y="104" text-anchor="end" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd4">Past due 4</text>
-            <text x="890" y="88" text-anchor="end" class="mu" font-size="11" data-i18n="tl.noretry">no further retry</text>
-            <text x="920" y="104" class="bd" font-size="13" font-weight="700" data-i18n="tl.canceled">Canceled</text>
-            <text x="40" y="158" class="mu" font-size="12">20:31:49</text>
-            <text x="148" y="158" class="mu" font-size="12">20:36:54</text>
-            <text x="256" y="158" class="mu" font-size="12">20:41:59</text>
-            <text x="471" y="158" class="mu" font-size="12">20:52:04</text>
-            <text x="890" y="158" text-anchor="end" class="mu" font-size="12">21:12:09</text>
-            <text x="920" y="158" class="mu" font-size="12">21:12:14</text>
-            <!-- entitlement band -->
-            <rect x="40" y="190" width="106" height="6" class="sg"/>
-            <rect x="146" y="190" width="107" height="6" class="wn"/>
-            <path d="M253 193H900" style="stroke:var(--rev-edge)" stroke-width="2" stroke-dasharray="2 4"/>
-            <rect x="900" y="190" width="60" height="6" class="bd"/>
-            <text x="40" y="220" class="mu" font-size="11" data-i18n="tl.paid">paid period</text>
-            <text x="146" y="220" class="mu" font-size="11" data-i18n="tl.grace">grace, entitled</text>
-            <text x="300" y="220" class="mu" font-size="11" data-i18n="tl.pastdue">past due, not entitled</text>
-            <text x="900" y="220" class="mu" font-size="11" data-i18n="tl.canc">canceled</text>
-          </svg>
-        </div>
-
-        <div class="events" aria-label="Evidence run events" data-i18n-attr="aria-label:a.events">
-          <div class="ev"><time>20:31:49</time><span><i class="dot d-sg" aria-hidden="true"></i><span data-i18n="ev1">Charged 1 USDC, signed by a fee-only account (neither merchant nor subscriber)</span></span><a href="https://stellar.expert/explorer/testnet/tx/2b0e198a55bd5b06d87f5dc1b6fcd2fc7fd9836af9a84cf2fd90a1e67c27beea">2b0e19…27beea ↗</a></div>
-          <div class="ev"><time>20:36:54</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev2">Past due 1 · InsufficientBalance · retry at 20:41:54</span></span><a href="https://stellar.expert/explorer/testnet/tx/aeb945949e1d173b018a81bf3db47cb174726c90786fc83832fa6843ad53f41a">aeb945…53f41a ↗</a></div>
-          <div class="ev"><time>20:41:59</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev3">Past due 2 · retry in 10 min</span></span><a href="https://stellar.expert/explorer/testnet/tx/4cd56089f85d40106646c0250f68a077fe3995346c9b00106c16bef98506af94">4cd560…06af94 ↗</a></div>
-          <div class="ev"><time>20:52:04</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev4">Past due 3 · retry in 20 min</span></span><a href="https://stellar.expert/explorer/testnet/tx/aee3d1ebb070290e425878b47df62dea92bd7cf893cc93cebc4f1fabb0dbab41">aee3d1…dbab41 ↗</a></div>
-          <div class="ev"><time>21:12:09</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev5">Past due 4 · no further retry</span></span><a href="https://stellar.expert/explorer/testnet/tx/d1d0450798e427b3b9a5719343b2901706a143999aa5e528f6a11ff1fab2686e">d1d045…b2686e ↗</a></div>
-          <div class="ev"><time>21:12:14</time><span><i class="dot d-bd" aria-hidden="true"></i><span data-i18n="ev6">Canceled (sweep)</span></span><a href="https://stellar.expert/explorer/testnet/tx/10d015dcc8ae119a6007627298a695e60cf2238cd347171274e79204368f11c5">10d015…8f11c5 ↗</a></div>
-        </div>
-
-        <div class="reasons">
-          <ul>
-            <li><span data-i18n="rs1">AllowanceUnavailable (allowance revoked)</span><a href="https://stellar.expert/explorer/testnet/tx/ecd894ecee373667d34f62ce3e5edb2cac59acac56206f3ce9cb4cfa9a166bc3">ecd894…166bc3 ↗</a></li>
-            <li><span data-i18n="rs2">TransferFailed (token refused, caught and stored)</span><a href="https://stellar.expert/explorer/testnet/tx/f79caeea74857e5f846ee683abd4ef83e84f475c6d3a0d1b2b1561a02c474038">f79cae…474038 ↗</a></li>
-            <li><span data-i18n="rs3">BySubscriber (subscriber-signed <code>cancel(4)</code>)</span><a href="https://stellar.expert/explorer/testnet/tx/30fbeaa8f012fe6466c51cc36a0ba40cbdbf4b9d2b33d19a547b2fdcf5961057">30fbea…961057 ↗</a></li>
-          </ul>
-          <ul>
-            <li><span data-i18n="rs4">Refused early, <code>TooEarly</code> (#2)</span><a href="https://stellar.expert/explorer/testnet/tx/366d21cb59da59ee5044b54eda9611e9dfa97cc90a2bef8f25bf8002fa921d41">366d21…921d41 ↗</a></li>
-            <li><span data-i18n="rs5">Refused after cancel, <code>AlreadyCanceled</code> (#3)</span><a href="https://stellar.expert/explorer/testnet/tx/a35414cb064296175bfd7681218e2c79d6eca7aab619d014a98ee142b54035f8">a35414…4035f8 ↗</a></li>
-            <li><span data-i18n="rs6">Contract (evidence instance)</span><a href="https://stellar.expert/explorer/testnet/contract/CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB">CDDF52QP…26PFB ↗</a></li>
-          </ul>
-        </div>
-        <p class="hint" data-i18n="dun.hint">On stellar.expert, expand the operation to see the event. A void value shows as <code>()</code>; a failed transaction shows "Execution error N". These are testnet values; a monthly plan sets its own, for example retries after 1, 3 and 7 days and 3 days of grace.</p>
-        <p class="limit" data-i18n="dun.limit">The contract never runs on its own: someone has to call <code>charge(id)</code> when it is due. In the evidence run, a script did. A live merchant needs their own scheduler.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 proof -->
-  <section class="band" id="proof" aria-labelledby="proof-h" style="border-top:0">
-    <div class="wrap ledger">
-      <div class="margin"><span class="eb" data-i18n="pr.eb">04 · NO KEY, NO SERVER</span><span class="ln" data-i18n="pr.ln">check it yourself</span></div>
-      <div class="entry">
-        <h2 class="h2" id="proof-h" data-i18n="pr.h">It never holds a key. <span class="acc">Three checks say so.</span></h2>
-        <p class="lede" data-i18n="pr.lede">The customer signs in their own wallet. A subscription charge is signed by a fee-only account that is neither the merchant nor the subscriber. Three automated checks run on every build and fail it on any violation. Each one reports what it scanned and refuses to pass on nothing.</p>
-
-        <div class="slips">
-          <div class="slipw"><div class="slip">
-            <p class="hd">no-server-side-signing</p>
-            <div class="dash"></div>
-            <dl>
-              <div><dt data-i18n="sp.scans">SCANS</dt><dd data-i18n="sp1.scans"><code>packages/</code>, the code that gets published</dd></div>
-              <div><dt data-i18n="sp.looks">LOOKS FOR</dt><dd data-i18n="sp1.looks">any signing call or secret key</dd></div>
-              <div><dt data-i18n="sp.scanned">SCANNED</dt><dd data-i18n="sp1.scanned">62 files, 39 of them source</dd></div>
-            </dl>
-            <div class="dash"></div>
-            <p class="pass"><svg class="ic" aria-hidden="true"><use href="#m-check"/></svg>PASS</p>
-          </div></div>
-          <div class="slipw"><div class="slip">
-            <p class="hd">no-custody</p>
-            <div class="dash"></div>
-            <dl>
-              <div><dt data-i18n="sp.scans">SCANS</dt><dd data-i18n="sp2.scans">real testnet transactions</dd></div>
-              <div><dt data-i18n="sp.looks">LOOKS FOR</dt><dd data-i18n="sp2.looks">one signature, the customer's; the contract's USDC balance unchanged by a charge</dd></div>
-              <div><dt data-i18n="sp.confirmed">CONFIRMED</dt><dd data-i18n="sp2.confirmed">2 transactions on Horizon</dd></div>
-            </dl>
-            <div class="dash"></div>
-            <p class="pass"><svg class="ic" aria-hidden="true"><use href="#m-check"/></svg>PASS</p>
-          </div></div>
-          <div class="slipw"><div class="slip">
-            <p class="hd">no-signing-in-published-artifact</p>
-            <div class="dash"></div>
-            <dl>
-              <div><dt data-i18n="sp.scans">SCANS</dt><dd data-i18n="sp3.scans">each npm package exactly as it would be published</dd></div>
-              <div><dt data-i18n="sp.files">FILES</dt><dd>core 21 · pos 13 · subscription 7</dd></div>
-            </dl>
-            <div class="dash"></div>
-            <p class="pass"><svg class="ic" aria-hidden="true"><use href="#m-check"/></svg>PASS</p>
-          </div></div>
-        </div>
-        <p class="fn" data-i18n="pr.fn">All three passed on the same run, at commit <span class="mono">0665bec</span>. CI run: <a class="mono" href="https://github.com/egeagus/tezgah/actions/runs/47923579775">actions/runs/47923579775</a> (needs a GitHub sign&#8209;in).</p>
-
-        <div class="txs">
-          <p class="eb" style="padding-bottom:10px" data-i18n="tx.eb">THE TWO TRANSACTIONS NO-CUSTODY CONFIRMED</p>
-          <div class="hashline">
-            <p class="what" data-i18n="tx1">Counter payment, 0.1 USDC to the merchant's muxed address. One signature, the customer's.</p>
-            <p class="h"><a href="https://stellar.expert/explorer/testnet/tx/491d62c52d5f6ed3d1b21f58018d96b9428c8ff27c97e76c91f606146b62ddd7">491d62…62ddd7 ↗</a></p>
-            <button class="btn btn-s btn-sm" type="button" data-copy="491d62c52d5f6ed3d1b21f58018d96b9428c8ff27c97e76c91f606146b62ddd7"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="tx.copy">Copy hash</span></button>
-          </div>
-          <div class="hashline">
-            <p class="what" data-i18n="tx2">Subscription charge, 1 USDC subscriber to merchant. The contract's balance unchanged, signed by a fee-only account.</p>
-            <p class="h"><a href="https://stellar.expert/explorer/testnet/tx/0ac10e09b3af17b28125ca46d29ee37ad717f241dde4eec7a2d1b4297da9f6af">0ac10e…a9f6af ↗</a></p>
-            <button class="btn btn-s btn-sm" type="button" data-copy="0ac10e09b3af17b28125ca46d29ee37ad717f241dde4eec7a2d1b4297da9f6af"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="tx.copy">Copy hash</span></button>
-          </div>
-        </div>
-
-        <div class="plinks" aria-label="Proof links" data-i18n-attr="aria-label:a.links">
-          <div class="lrow"><span class="eb" data-i18n="pl.demo">LIVE DEMO</span><a href="https://tezgah-six.vercel.app">tezgah-six.vercel.app ↗</a><span class="nt" data-i18n="pl.demo.n">Opens on the keypad. Type 1, tap Create QR. Nothing is paid.</span></div>
-          <div class="lrow"><span class="eb" data-i18n="pl.src">SOURCE</span><a href="https://github.com/egeagus/tezgah">github.com/egeagus/tezgah ↗</a><span class="nt" data-i18n="pl.src.n">MIT. Private while it is built; opens at release.</span></div>
-          <div class="lrow"><span class="eb" data-i18n="pl.ev">EVIDENCE</span><a href="https://github.com/egeagus/tezgah/blob/main/EVIDENCE.md">EVIDENCE.md ↗</a><span class="nt" data-i18n="pl.ev.n">Every item marked done, or not done with the reason.</span></div>
-          <div class="lrow"><span class="eb" data-i18n="pl.con">CONTRACT</span><a href="https://stellar.expert/explorer/testnet/contract/CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB">CDDF52QP…26PFB ↗</a><span class="nt" data-i18n="pl.con.n">The evidence instance, on testnet.</span></div>
-          <div class="lrow"><span class="eb" data-i18n="pl.mer">TEST MERCHANT</span><a href="https://stellar.expert/explorer/testnet/account/GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX">GBQF…X3YX ↗</a><span class="nt" data-i18n="pl.mer.n">The demo's default merchant.</span></div>
-          <div class="lrow"><span class="eb">NPM</span><span class="v c-slate" data-i18n="pl.npm">not published yet</span><span class="nt" data-i18n="pl.npm.n">The packages publish at release.</span></div>
-        </div>
-
-        <details class="limits" open>
-          <summary><span data-i18n="lim.h">Honest limits</span><span class="eb"><span class="sw-open" data-i18n="lim.hide">HIDE</span><span class="sw-closed" data-i18n="lim.show">SHOW 7</span></span></summary>
-          <ul>
-            <li data-i18n="lim1"><b>Testnet only.</b> No real money moves anywhere on this site or in the demo.</li>
-            <li data-i18n="lim2"><b>No users.</b> This is open-source reference code, not a product in use.</li>
-            <li data-i18n="lim3"><b>No third-party audit</b> of the library or the contract.</li>
-            <li data-i18n="lim4"><b>Horizon is "nearing end-of-life"</b>, per SDF, so the Horizon URL is configurable.</li>
-            <li data-i18n="lim5"><b>The wallet SDK</b> reaches end of maintenance on 2027-01-01. It is pinned.</li>
-            <li data-i18n="lim6"><b>Nobody calls <code>charge(id)</code> on a schedule</b> except the evidence script.</li>
-            <li data-i18n="lim7"><b>The demo's built JavaScript bundles stellar-sdk</b>, which contains signing code the app never calls. That is why the built bundle is never published; the npm package is the source, and CI scans exactly that.</li>
-          </ul>
-        </details>
       </div>
     </div>
   </section>
@@ -469,24 +198,7 @@ watcher.track(order);                                           <span class="c">
 
 <footer class="sitefoot">
   <div class="wrap">
-    <div class="top">
-      <div>
-        <a class="lockup" href="#top"><span class="tile"><svg aria-hidden="true"><use href="#logo"/></svg></span>Tezgah</a>
-        <p class="tag-l" data-i18n="ft.tag">Paid, exactly.</p>
-      </div>
-      <nav aria-label="Footer" data-i18n-attr="aria-label:a.footer">
-        <a href="https://tezgah-six.vercel.app">Demo</a>
-        <a href="https://github.com/egeagus/tezgah">GitHub</a>
-        <a class="mono" href="https://github.com/egeagus/tezgah/blob/main/EVIDENCE.md">EVIDENCE.md</a>
-      </nav>
-    </div>
-    <div class="fine">
-      <p class="eb" data-i18n="ft.eb">STELLAR TESTNET · OPEN SOURCE · MIT</p>
-      <p data-i18n="ft.users">Tezgah has no users. This is open-source reference code on Stellar testnet, not a product in use.</p>
-      <p data-i18n="ft.law">From the Stellar Türkiye chapter. Jurisdiction-neutral: whether a merchant may accept USDC is that merchant's own legal question. Türkiye has barred crypto assets in payments since 30 April 2021, so merchants in Türkiye are not its users.</p>
-      <p data-i18n="ft.name">Tezgah is Turkish for a shop counter.</p>
-      <p><a href="fonts/OFL-SchibstedGrotesk.txt">Schibsted Grotesk</a> · <a href="fonts/OFL-MartianMono.txt">Martian Mono</a> <span data-i18n="ft.fonts">· SIL Open Font License 1.1</span></p>
-    </div>
+    <p data-i18n="ft.line"><b>Stellar testnet</b> <span>· no real money · MIT</span></p>
   </div>
 </footer>
 </body>

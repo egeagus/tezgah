@@ -6,9 +6,12 @@
 
   // Turkish text for every [data-i18n] element; English is read back from the HTML.
   var TR = {
-    'nav.how': 'Nasıl çalışır',
-    'nav.counter': 'Tezgahta',
-    'nav.dunning': 'Abonelikler',
+    't.home': 'Tezgah · Tam ödendi.',
+    't.counter': 'Tezgahta · Tezgah',
+    't.subs': 'Abonelik · Tezgah',
+    't.proof': 'Kanıt · Tezgah',
+    'nav.counter': 'Tezgah',
+    'nav.subs': 'Abonelik',
     'nav.proof': 'Kanıt',
     'cta.demo': 'Demoyu aç',
     'cta.proof': 'Kanıta bakın',
@@ -17,8 +20,6 @@
     'hero.eb': 'STELLAR TESTNET · AÇIK KAYNAK',
     'hero.h': 'Tam <span class="acc">ödendi.</span>',
     'hero.lead': 'Tezgah, bir siparişin USDC ile eksiksiz ödenip ödenmediğini dükkânın kendi telefonunda söyler. Sunucu yok, API anahtarı yok ve hiçbir gizli anahtarı elinde tutmaz.',
-    'hero.foot1': '<b>Stellar testnet</b> <span>· gerçek para yok</span>',
-    'hero.foot2': 'Stellar Türkiye topluluğundan · MIT',
 
     'sc.title': 'Bir tezgah tableti 0.10 USDC için bir QR gösterir. Müşterinin telefonu QR’ı okur ve ödemeyi kendi cüzdanından gönderir. Tablet ONAYLANDI olur ve bir fiş, işlem hash’ini gösterir: 491d62…62ddd7.',
     'sc.order': 'SİPARİŞ',
@@ -42,6 +43,15 @@
     'sl.foot': 'STELLAR TESTNET · CI KOŞUSU',
     'sc.cap': 'Tam ödendi ve fiş bunu kanıtlıyor. Bu, CI’dan gerçek bir testnet ödemesi: <a href="https://stellar.expert/explorer/testnet/tx/491d62c52d5f6ed3d1b21f58018d96b9428c8ff27c97e76c91f606146b62ddd7">stellar.expert’te 491d62…62ddd7 ↗</a>',
     'sc.replay': 'Yeniden oynat',
+
+    'prod.eb': 'ÜRÜN',
+    'prod.ln': 'iki parça',
+    'prod.h': 'Ürün',
+    'prod.c.h': 'Tezgah uygulaması',
+    'prod.c.p': 'Tezgah tek bir sipariş için şu soruyu yanıtlar: tam ödendi mi, doğru varlıkla mı? Müşteri kendi cüzdanından öder. Defter kapanınca uygulama onu okur: tam, eksik, fazla, yanlış varlıkla ödendi ya da hiç ödenmedi.',
+    'prod.s.h': 'Abonelik sözleşmesi',
+    'prod.s.p': 'Stellar’da düzenli çekim, bir token izni (allowance) üzerinden zaten çalışıyor. Eksik olan, çekim başarısız olunca ne olacağıydı. Bu Soroban sözleşmesi gecikmeyi nedeniyle birlikte yazar, sabit bir takvimle yeniden dener, erken çağrıları reddeder ve denemeler ile ek süre bitince aboneliği iptal eder.',
+    'prod.more': 'Devamı',
 
     'how.eb': '01 · NASIL ÇALIŞIR',
     'how.ln': 'üç adım, bir sipariş',
@@ -101,7 +111,7 @@
     'dev.p': 'Tarayıcıda çalışan ve tek bir soruyu yanıtlayan bir TypeScript kütüphanesi: bu sipariş tam ödendi mi? Tezgah uygulaması Türkçe ve İngilizce, statik bir PWA’dır. İstediğiniz yerde barındırın.',
     'dev.tag': 'YAYIMLANINCA',
 
-    'dun.eb': '03 · ÇEKİM BAŞARISIZ OLUNCA',
+    'dun.eb': '01 · ÇEKİM BAŞARISIZ OLUNCA',
     'dun.h': 'Üç yeniden deneme, <span class="acc">sonra temiz bir son.</span>',
     'dun.lede': 'Stellar’da düzenli çekim, bir token izni (allowance) üzerinden zaten çalışıyor. Eksik olan, çekim başarısız olunca ne olacağıydı. Bu Soroban sözleşmesi gecikmeyi nedeniyle birlikte yazar, sabit bir takvimle yeniden dener, erken çağrıları reddeder ve denemeler ile ek süre bitince aboneliği iptal eder. Hepsi zincirdedir; abone kendisi kontrol edebilir.',
     'r1.eb': 'YENİDEN DENEME',
@@ -143,7 +153,7 @@
     'dun.hint': 'stellar.expert’te olayı görmek için işlemi genişletin. Boş (void) bir değer <code>()</code> olarak görünür; başarısız bir işlem “Execution error N” gösterir. Bunlar testnet değerleridir; aylık bir plan kendi değerlerini belirler, örneğin 1, 3 ve 7 gün sonra yeniden deneme ve 3 günlük ek süre.',
     'dun.limit': 'Sözleşme kendi kendine çalışmaz: vadesi gelince birinin <code>charge(id)</code> çağırması gerekir. Kanıt koşusunda bunu bir betik yaptı. Gerçek bir satıcının kendi zamanlayıcısı olmalıdır.',
 
-    'pr.eb': '04 · ANAHTAR YOK, SUNUCU YOK',
+    'pr.eb': '01 · ANAHTAR YOK, SUNUCU YOK',
     'pr.ln': 'kendiniz kontrol edin',
     'pr.h': 'Hiçbir anahtarı tutmaz. <span class="acc">Üç denetim bunu gösterir.</span>',
     'pr.lede': 'Müşteri kendi cüzdanında imzalar. Bir abonelik çekimini, ne satıcı ne abone olan, yalnızca ücret ödeyen bir hesap imzalar. Üç otomatik denetim her derlemede çalışır ve herhangi bir ihlalde derlemeyi düşürür. Her biri neyi taradığını raporlar ve hiçbir şey taramadan geçmeyi reddeder.',
@@ -191,8 +201,7 @@
     'try.h': '1 yazın. “QR oluştur”a dokunun. <span class="acc">Beklemesini izleyin.</span>',
     'try.small': 'Demo Stellar testnet’te çalışır. Siz testnet USDC göndermedikçe hiçbir şey ödenmez. Depo, geliştirme sürerken gizlidir.',
 
-    'ft.tag': 'Tam ödendi.',
-    'ft.eb': 'STELLAR TESTNET · AÇIK KAYNAK · MIT',
+    'ft.line': '<b>Stellar testnet</b> <span>· gerçek para yok · MIT</span>',
     'ft.users': 'Tezgah’ın kullanıcısı yok. Bu, Stellar testnet üzerinde açık kaynak referans kodudur; kullanımda bir ürün değildir.',
     'ft.law': 'Stellar Türkiye topluluğundan. Belirli bir ülkeye yönelik değildir: bir satıcının USDC kabul edip edemeyeceği, o satıcının kendi hukuki sorusudur. Türkiye 30 Nisan 2021’den beri ödemelerde kripto varlık kullanımını yasaklıyor; bu yüzden Türkiye’deki satıcılar Tezgah’ın kullanıcısı değildir.',
     'ft.name': 'Adı, dükkândaki tezgahtan gelir.',
@@ -201,19 +210,17 @@
 
   var TR_ATTR = {
     'a.site': 'Site',
-    'a.sections': 'Bölümler',
+    'a.pages': 'Sayfalar',
     'a.states': 'Altı sipariş durumu',
     'a.quick': 'Hızlı başlangıç',
     'a.tl': 'Kanıt koşusunun zaman çizelgesi. 20:31:49’da çekildi. 20:36:54’te gecikme 1, ardından 5, 10 ve 20 dakika sonra yeniden denemeler. 21:12:09’da gecikme 4. 21:12:14’te iptal.',
     'a.events': 'Kanıt koşusu olayları',
-    'a.links': 'Kanıt bağlantıları',
-    'a.footer': 'Alt bilgi'
+    'a.links': 'Kanıt bağlantıları'
   };
 
   // Words the script itself writes: copy feedback and the hero captions (the last caption is sc.cap).
   var WORDS = {
     en: {
-      title: 'Tezgah · Paid, exactly.',
       copied: 'Copied',
       select: 'Select and copy',
       caps: [
@@ -224,7 +231,6 @@
       ]
     },
     tr: {
-      title: 'Tezgah · Tam ödendi.',
       copied: 'Kopyalandı',
       select: 'Seçip kopyalayın',
       caps: [
@@ -251,7 +257,6 @@
   function setLang(next) {
     lang = next;
     root.lang = next;
-    document.title = WORDS[next].title;
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       if (!english.has(el)) english.set(el, el.innerHTML);
       el.innerHTML = next === 'tr' ? TR[el.getAttribute('data-i18n')] : english.get(el);
@@ -325,7 +330,8 @@
     }
   });
 
-  // Hero scene: plays once and ends on the receipt. Under reduced motion it stays on the final frame.
+  // Hero scene (home page only): plays once and ends on the receipt. Under reduced motion it stays on the
+  // final frame.
   var scene = document.getElementById('scene');
   var caption = document.getElementById('scap-t');
   var timer = document.getElementById('sc-timer');
@@ -356,7 +362,7 @@
     });
   }
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce) {
+  if (scene && !reduce) {
     replay.hidden = false;
     replay.addEventListener('click', play);
     play();

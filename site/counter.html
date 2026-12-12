@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="t.counter">At the counter · Tezgah</title>
+<meta name="description" content="How Tezgah works at the counter: type the amount, the customer pays from their own wallet, and the screen says which of six states the order is in.">
+<meta name="theme-color" content="#F2F3F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1317" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/SchibstedGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/MartianMono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="logo" viewBox="0 0 100 100"><path d="M24 12H76V84L67.3 77 58.7 84 50 77 41.3 84 32.7 77 24 84Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M37 34H63M37 52H55" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="m-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+    <symbol id="m-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+    <symbol id="m-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="m-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="m-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-bksp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H9L2.5 12z"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5"/></symbol>
+    <symbol id="qr" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect width="37" height="37" style="fill:var(--qr-bg)"/><path style="fill:var(--qr-ink)" d="M4 4h7v1h-7zM13 4h1v1h-1zM15 4h2v1h-2zM20 4h2v1h-2zM23 4h2v1h-2zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h2v1h-2zM21 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM17 6h1v1h-1zM19 6h1v1h-1zM22 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM13 7h1v1h-1zM15 7h4v1h-4zM21 7h1v1h-1zM23 7h2v1h-2zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h2v1h-2zM15 8h2v1h-2zM18 8h1v1h-1zM21 8h1v1h-1zM23 8h2v1h-2zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM13 9h3v1h-3zM19 9h2v1h-2zM22 9h2v1h-2zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM14 11h1v1h-1zM16 11h6v1h-6zM23 11h2v1h-2zM5 12h3v1h-3zM10 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM23 12h3v1h-3zM30 12h1v1h-1zM32 12h1v1h-1zM4 13h1v1h-1zM6 13h4v1h-4zM11 13h2v1h-2zM15 13h1v1h-1zM21 13h4v1h-4zM27 13h4v1h-4zM4 14h1v1h-1zM6 14h5v1h-5zM12 14h1v1h-1zM14 14h2v1h-2zM19 14h3v1h-3zM23 14h1v1h-1zM25 14h2v1h-2zM28 14h4v1h-4zM5 15h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM17 15h1v1h-1zM21 15h2v1h-2zM24 15h2v1h-2zM27 15h2v1h-2zM30 15h3v1h-3zM7 16h1v1h-1zM9 16h2v1h-2zM14 16h2v1h-2zM20 16h1v1h-1zM23 16h1v1h-1zM26 16h4v1h-4zM31 16h2v1h-2zM6 17h1v1h-1zM8 17h1v1h-1zM11 17h4v1h-4zM16 17h1v1h-1zM18 17h1v1h-1zM22 17h2v1h-2zM26 17h1v1h-1zM28 17h2v1h-2zM31 17h1v1h-1zM4 18h1v1h-1zM9 18h2v1h-2zM12 18h2v1h-2zM15 18h1v1h-1zM17 18h2v1h-2zM23 18h2v1h-2zM29 18h2v1h-2zM4 19h4v1h-4zM9 19h1v1h-1zM11 19h3v1h-3zM17 19h1v1h-1zM19 19h2v1h-2zM23 19h2v1h-2zM27 19h3v1h-3zM32 19h1v1h-1zM4 20h1v1h-1zM7 20h6v1h-6zM15 20h4v1h-4zM21 20h1v1h-1zM24 20h1v1h-1zM28 20h3v1h-3zM32 20h1v1h-1zM4 21h2v1h-2zM7 21h3v1h-3zM11 21h2v1h-2zM17 21h2v1h-2zM24 21h1v1h-1zM26 21h1v1h-1zM32 21h1v1h-1zM4 22h4v1h-4zM9 22h2v1h-2zM12 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM20 22h1v1h-1zM22 22h3v1h-3zM26 22h1v1h-1zM28 22h2v1h-2zM32 22h1v1h-1zM4 23h1v1h-1zM7 23h1v1h-1zM14 23h4v1h-4zM21 23h1v1h-1zM24 23h1v1h-1zM26 23h2v1h-2zM29 23h1v1h-1zM6 24h2v1h-2zM10 24h1v1h-1zM12 24h3v1h-3zM16 24h1v1h-1zM20 24h3v1h-3zM24 24h9v1h-9zM13 25h3v1h-3zM17 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h2v1h-2zM4 26h7v1h-7zM12 26h3v1h-3zM18 26h2v1h-2zM22 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM32 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM16 27h2v1h-2zM19 27h3v1h-3zM23 27h2v1h-2zM28 27h2v1h-2zM31 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM20 28h1v1h-1zM24 28h7v1h-7zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM13 29h1v1h-1zM15 29h2v1h-2zM18 29h2v1h-2zM21 29h1v1h-1zM23 29h2v1h-2zM27 29h1v1h-1zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h2v1h-2zM16 30h1v1h-1zM19 30h2v1h-2zM22 30h2v1h-2zM27 30h1v1h-1zM29 30h1v1h-1zM32 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM15 31h4v1h-4zM20 31h1v1h-1zM22 31h1v1h-1zM27 31h1v1h-1zM32 31h1v1h-1zM4 32h7v1h-7zM13 32h9v1h-9zM23 32h1v1h-1zM25 32h1v1h-1zM27 32h1v1h-1zM29 32h1v1h-1z"/></symbol>
+  </defs>
+</svg>
+<div class="live" aria-live="polite" id="live"></div>
+
+<header class="navpill" aria-label="Site" data-i18n-attr="aria-label:a.site">
+  <a class="lockup" href="./"><span class="tile"><svg aria-hidden="true"><use href="#logo"/></svg></span>Tezgah</a>
+  <nav class="links" aria-label="Pages" data-i18n-attr="aria-label:a.pages">
+    <a href="counter.html" aria-current="page" data-i18n="nav.counter">Counter</a>
+    <a href="subscriptions.html" data-i18n="nav.subs">Subscriptions</a>
+    <a href="proof.html" data-i18n="nav.proof">Proof</a>
+  </nav>
+  <button class="langbtn" id="lang" type="button" lang="tr" aria-label="Türkçe" hidden>TR</button>
+  <a class="btn btn-p btn-sm" href="https://tezgah-six.vercel.app" data-i18n="cta.demo">Open the demo</a>
+</header>
+
+<main id="top">
+  <!-- 01 -->
+  <section class="band" id="how" aria-labelledby="how-h">
+    <div class="wrap ledger">
+      <div class="margin"><span class="eb" data-i18n="how.eb">01 · HOW IT WORKS</span><span class="ln" data-i18n="how.ln">three steps, one order</span></div>
+      <div class="entry">
+        <h1 class="h2" id="how-h" data-i18n="how.h">Type it. Scan it. <span class="acc">Know it.</span></h1>
+        <p class="lede" data-i18n="how.lede">A merchant who receives USDC can see money arrive in a wallet. Tezgah answers the harder question for one order: was it paid in full, in the right asset? It reads the ledger from a Horizon endpoint the shop chooses.</p>
+        <div class="steps">
+          <article class="step">
+            <span class="num">01</span>
+            <svg class="ill" viewBox="0 0 320 180" aria-hidden="true">
+              <text x="16" y="44" class="f-ink" font-family="Martian Mono, monospace" font-size="34" font-weight="500">12.50</text>
+              <text x="132" y="44" class="f-slate" font-family="Martian Mono, monospace" font-size="13">USDC</text>
+              <g font-family="Martian Mono, monospace" font-size="13" text-anchor="middle">
+                <rect x="16.5" y="66.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="41.5" y="85" class="f-ink">1</text>
+                <rect x="72.5" y="66.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="97.5" y="85" class="f-ink">2</text>
+                <rect x="128.5" y="66.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="153.5" y="85" class="f-ink">3</text>
+                <rect x="16.5" y="100.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="41.5" y="119" class="f-ink">4</text>
+                <rect x="72.5" y="100.5" width="50" height="28" rx="8" style="fill:var(--ink);stroke:var(--ink)"/><text x="97.5" y="119" class="f-onink">5</text>
+                <rect x="128.5" y="100.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="153.5" y="119" class="f-ink">6</text>
+                <rect x="16.5" y="134.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="41.5" y="153" class="f-ink">.</text>
+                <rect x="72.5" y="134.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/><text x="97.5" y="153" class="f-ink">0</text>
+                <rect x="128.5" y="134.5" width="50" height="28" rx="8" style="fill:var(--well);stroke:var(--edge)"/>
+              </g>
+              <use href="#i-bksp" x="144" y="139" width="20" height="20" style="color:var(--ink)"/>
+              <rect x="196" y="134" width="112" height="29" rx="14.5" style="fill:var(--ink)"/>
+              <text x="252" y="153" text-anchor="middle" class="f-onink" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="12" font-weight="600" data-i18n="s1.create">Create QR</text>
+            </svg>
+            <h3 class="h3" data-i18n="s1.h">Type the amount.</h3>
+            <p data-i18n="s1.p">The shopkeeper types 12.50 and taps Create QR. The order lasts 15 minutes, measured in ledger time.</p>
+          </article>
+          <article class="step">
+            <span class="num">02</span>
+            <svg class="ill" viewBox="0 0 320 180" aria-hidden="true">
+              <rect x="16.5" y="16.5" width="128" height="128" rx="6" style="fill:var(--qr-bg);stroke:var(--line)"/>
+              <use href="#qr" x="20" y="20" width="121" height="121"/>
+              <g transform="rotate(-8 222 86)">
+                <rect x="190" y="20" width="66" height="128" rx="13" style="fill:var(--device)"/>
+                <rect x="195" y="25" width="56" height="118" rx="9" style="fill:var(--sheet)"/>
+                <path d="M211 82l7 7 14-15" fill="none" style="stroke:var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="223" y="112" text-anchor="middle" class="f-ink" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="9" font-weight="700" data-i18n="sc.sent">Sent</text>
+              </g>
+              <path d="M150 80.5H178" style="stroke:var(--edge)" stroke-dasharray="3 3"/>
+              <path d="M200 160.5H40" style="stroke:var(--ink)" stroke-width="1.4"/>
+              <path d="M46 155l-6 5.5 6 5.5" fill="none" style="stroke:var(--ink)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="208" y="164.5" class="f-ink" font-family="Martian Mono, monospace" font-size="11">GBQF…X3YX</text>
+            </svg>
+            <h3 class="h3" data-i18n="s2.h">The customer pays from their own wallet.</h3>
+            <p data-i18n="s2.p">They scan the QR, or copy the address and amount by hand. They sign in their wallet, and the money goes straight to the shop's account.</p>
+          </article>
+          <article class="step">
+            <span class="num">03</span>
+            <svg class="ill" viewBox="0 0 320 180" aria-hidden="true">
+              <rect x="16" y="16" width="290" height="104" rx="8" style="fill:var(--signal)"/>
+              <path d="M34 48l9 9 18-19" fill="none" style="stroke:var(--on-fill)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="34" y="96" class="f-onfill" font-family="Schibsted Grotesk, Arial, sans-serif" font-size="30" font-weight="700" data-i18n="sc.confirmed">CONFIRMED</text>
+              <text x="290" y="52" text-anchor="end" class="f-onfill" font-family="Martian Mono, monospace" font-size="13">12.50 USDC</text>
+              <text x="16" y="150" class="f-slate" font-family="Martian Mono, monospace" font-size="10" letter-spacing="1" data-i18n="s3.also1">ALSO: UNDERPAID · OVERPAID</text>
+              <text x="16" y="168" class="f-slate" font-family="Martian Mono, monospace" font-size="10" letter-spacing="1" data-i18n="s3.also2">WRONG ASSET · EXPIRED</text>
+            </svg>
+            <h3 class="h3" data-i18n="s3.h">The screen says how it was paid.</h3>
+            <p data-i18n="s3.p">When the ledger closes, the app reads it: paid exactly, short, over, in the wrong asset, or not at all. A Stellar payment is final once it is in a closed ledger.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="band" id="counter" aria-labelledby="counter-h">
+    <div class="wrap ledger">
+      <div class="margin"><span class="eb" data-i18n="ctr.eb">02 · AT THE COUNTER</span><span class="ln">@tezgah/core + @tezgah/pos</span></div>
+      <div class="entry">
+        <h2 class="h2" id="counter-h" data-i18n="ctr.h">Six states, <span class="acc">one answer.</span></h2>
+        <p class="lede" data-i18n="ctr.lede">The state follows the total of Circle USDC received before the order expires, 15 minutes by default, measured in ledger time. Amounts are compared exactly, to the stroop.</p>
+        <div class="states" role="table" aria-label="The six order states" data-i18n-attr="aria-label:a.states">
+          <div class="shead" role="row"><span role="columnheader"><span class="vh" data-i18n="th.mark">Mark</span></span><span class="eb" role="columnheader" data-i18n="th.state">STATE</span><span class="eb" role="columnheader" data-i18n="th.when">WHEN</span><span class="eb" role="columnheader" data-i18n="th.do">WHAT THE SHOPKEEPER DOES</span></div>
+          <div class="srow" role="row"><svg class="mk c-slate" role="cell" aria-hidden="true"><use href="#m-clock"/></svg><div role="cell"><span class="w" data-i18n="st.wait.w">WAITING</span><span class="alt" lang="tr" data-i18n="st.wait.alt" data-lang-tr="en">BEKLENİYOR</span></div><p class="when" role="cell" data-i18n="st.wait.when">No payment yet, and the order has not expired.</p><p class="do" role="cell" data-i18n="st.wait.do">Show the QR.</p></div>
+          <div class="srow" role="row"><svg class="mk c-sig" role="cell" aria-hidden="true"><use href="#m-check"/></svg><div role="cell"><span class="w c-sig" data-i18n="st.conf.w">CONFIRMED</span><span class="alt" lang="tr" data-i18n="st.conf.alt" data-lang-tr="en">ONAYLANDI</span></div><p class="when" role="cell" data-i18n="st.conf.when">The USDC received equals the amount exactly.</p><p class="do" role="cell" data-i18n="st.conf.do">Hand over the goods.</p></div>
+          <div class="srow" role="row"><svg class="mk c-warn" role="cell" aria-hidden="true"><use href="#m-minus"/></svg><div role="cell"><span class="w c-warn" data-i18n="st.under.w">UNDERPAID</span><span class="alt" lang="tr" data-i18n="st.under.alt" data-lang-tr="en">EKSİK ÖDEME</span></div><p class="when" role="cell" data-i18n="st.under.when">Some USDC arrived, but less than the amount.</p><p class="do" role="cell" data-i18n="st.under.do">The QR now asks only for the rest. A top-up that reaches the amount turns it CONFIRMED.</p></div>
+          <div class="srow" role="row"><svg class="mk c-warn" role="cell" aria-hidden="true"><use href="#m-plus"/></svg><div role="cell"><span class="w c-warn" data-i18n="st.over.w">OVERPAID</span><span class="alt" lang="tr" data-i18n="st.over.alt" data-lang-tr="en">FAZLA ÖDEME</span></div><p class="when" role="cell" data-i18n="st.over.when">More USDC arrived than the amount.</p><p class="do" role="cell" data-i18n="st.over.do">Settle the difference with the customer. Tezgah never refunds on its own.</p></div>
+          <div class="srow" role="row"><svg class="mk c-bad" role="cell" aria-hidden="true"><use href="#m-cross"/></svg><div role="cell"><span class="w c-bad" data-i18n="st.wrong.w">WRONG ASSET</span><span class="alt" lang="tr" data-i18n="st.wrong.alt" data-lang-tr="en">YANLIŞ VARLIK</span></div><p class="when" role="cell" data-i18n="st.wrong.when">Every payment is in another asset, in practice XLM.</p><p class="do" role="cell" data-i18n="st.wrong.do">Refund it yourself. It never counts towards the order.</p></div>
+          <div class="srow" role="row"><svg class="mk c-ink" role="cell" aria-hidden="true"><use href="#m-clock"/></svg><div role="cell"><span class="w" data-i18n="st.exp.w">EXPIRED</span><span class="alt" lang="tr" data-i18n="st.exp.alt" data-lang-tr="en">SÜRESİ DOLDU</span></div><p class="when" role="cell" data-i18n="st.exp.when">The order expired with no payment.</p><p class="do" role="cell" data-i18n="st.exp.do">Start a new sale.</p></div>
+        </div>
+        <p class="fn" data-i18n="ctr.fn">A payment that lands after expiry is listed as "Arrived after expiry" for the shopkeeper to resolve. It never changes the state: states are final at expiry. The labels are computed in the app; on stellar.expert a counter payment is an ordinary payment.</p>
+
+        <div class="notes">
+          <div class="note"><h3 class="h3" data-i18n="n1.h">The customer types nothing.</h3><p data-i18n="n1.p">Each order gets its own muxed address, so the order number travels inside the address.</p></div>
+          <div class="note"><h3 class="h3" data-i18n="n2.h">Memo mode, when a wallet refuses.</h3><p data-i18n="n2.p">If a wallet rejects the muxed address, one switch moves the order number into the memo field.</p></div>
+          <div class="note"><h3 class="h3" data-i18n="n3.h">Pay from XLM, judged in USDC.</h3><p data-i18n="n3.p">With a path payment, Tezgah judges the USDC the shop actually received.</p></div>
+          <div class="note"><h3 class="h3" data-i18n="n4.h">A dropped connection loses nothing.</h3><p data-i18n="n4.p">Back online, the app re-reads every payment it missed. The state never changes because of the drop.</p></div>
+        </div>
+
+        <div class="dev">
+          <div>
+            <h3 class="h3" data-i18n="dev.h">For developers.</h3>
+            <p class="sub" data-i18n="dev.p">A TypeScript library that runs in the browser and answers one question: was this order paid exactly? The counter app is a static PWA, in Turkish and English. Host it anywhere.</p>
+            <div class="install">
+              <code>npm install @tezgah/core</code>
+              <span class="tag c-slate" data-i18n="dev.tag">AT RELEASE</span>
+            </div>
+          </div>
+          <pre class="code" aria-label="Quick start" data-i18n-attr="aria-label:a.quick"><code><span class="k">import</span> { createOrder, OrderWatcher, paymentTarget } <span class="k">from</span> '@tezgah/core';
+<span class="k">const</span> order = <span class="k">await</span> createOrder({ merchant, amount: '12.5' });  <span class="c">// 15 minutes, muxed</span>
+<span class="k">const</span> { destination, memo } = paymentTarget(merchant, order.id, order.mode);
+<span class="k">const</span> watcher = <span class="k">new</span> OrderWatcher({ merchant, onOrderChange: (o) =&gt; console.log(o.state) });
+watcher.track(order);                                           <span class="c">// track BEFORE showing the request</span>
+<span class="k">await</span> watcher.start();</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="sitefoot">
+  <div class="wrap">
+    <p data-i18n="ft.line"><b>Stellar testnet</b> <span>· no real money · MIT</span></p>
+  </div>
+</footer>
+</body>
+</html>

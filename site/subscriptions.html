@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="t.subs">Subscriptions · Tezgah</title>
+<meta name="description" content="The Tezgah subscription contract on Stellar testnet: three retries on a fixed schedule, one interval of grace, a reason for every failure, and no admin.">
+<meta name="theme-color" content="#F2F3F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1317" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/SchibstedGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/MartianMono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="logo" viewBox="0 0 100 100"><path d="M24 12H76V84L67.3 77 58.7 84 50 77 41.3 84 32.7 77 24 84Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M37 34H63M37 52H55" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+<div class="live" aria-live="polite" id="live"></div>
+
+<header class="navpill" aria-label="Site" data-i18n-attr="aria-label:a.site">
+  <a class="lockup" href="./"><span class="tile"><svg aria-hidden="true"><use href="#logo"/></svg></span>Tezgah</a>
+  <nav class="links" aria-label="Pages" data-i18n-attr="aria-label:a.pages">
+    <a href="counter.html" data-i18n="nav.counter">Counter</a>
+    <a href="subscriptions.html" aria-current="page" data-i18n="nav.subs">Subscriptions</a>
+    <a href="proof.html" data-i18n="nav.proof">Proof</a>
+  </nav>
+  <button class="langbtn" id="lang" type="button" lang="tr" aria-label="Türkçe" hidden>TR</button>
+  <a class="btn btn-p btn-sm" href="https://tezgah-six.vercel.app" data-i18n="cta.demo">Open the demo</a>
+</header>
+
+<main id="top">
+  <!-- the reversed ink block -->
+  <section class="rev" id="dunning" aria-labelledby="dun-h">
+    <div class="wrap ledger">
+      <div class="margin"><span class="eb" data-i18n="dun.eb">01 · WHEN A CHARGE FAILS</span><span class="ln">@tezgah/subscription</span></div>
+      <div class="entry">
+        <h1 class="h2" id="dun-h" data-i18n="dun.h">Three retries, <span class="acc">then a clean stop.</span></h1>
+        <p class="lede" data-i18n="dun.lede">On Stellar the recurring pull already works through a token allowance. What was missing is what happens when it fails. This Soroban contract writes past-due with a reason, retries on a fixed schedule, refuses early calls, and cancels when retries and grace run out. All of it is on chain, where the subscriber can check it.</p>
+
+        <div class="rules">
+          <div class="rule"><span class="eb" data-i18n="r1.eb">RETRIES</span><p data-i18n="r1.p">3 after the first failure, at <span class="mono">1</span>, <span class="mono">2</span> and <span class="mono">4</span> intervals. Anything earlier is refused with <code>TooEarly</code>.</p></div>
+          <div class="rule"><span class="eb" data-i18n="r2.eb">GRACE</span><p data-i18n="r2.p">1 interval, counted from the end of the paid period. <code>is_entitled</code> is true inside grace and false after.</p></div>
+          <div class="rule"><span class="eb" data-i18n="r3.eb">REASONS</span><p><code>InsufficientBalance</code> · <code>AllowanceUnavailable</code> · <code>TransferFailed</code> · <code>BySubscriber</code></p></div>
+          <div class="rule"><span class="eb" data-i18n="r4.eb">NO ADMIN</span><p data-i18n="r4.p">No admin. No upgrade function. The plan is fixed when the instance is deployed. Nobody can redirect funds; a fix ships as a new deployment.</p></div>
+          <div class="rule"><span class="eb" data-i18n="r5.eb">NO BACK-CHARGE</span><p data-i18n="r5.p">A late successful retry buys one period from when it lands, never the time without service.</p></div>
+        </div>
+
+        <div class="tlbox">
+          <p class="eb" style="margin-bottom:14px" data-i18n="tl.eb">THE EVIDENCE RUN · 1 USDC EVERY 5 MIN · 2026-12-07 UTC</p>
+          <svg class="tl" viewBox="0 0 1000 240" role="img" aria-label="Timeline of the evidence run. Charged at 20:31:49. Past due 1 at 20:36:54, then retries after 5, 10 and 20 minutes. Past due 4 at 21:12:09. Canceled at 21:12:14." data-i18n-attr="aria-label:a.tl">
+            <!-- retry brackets -->
+            <path d="M148 58v-8H256v8M256 58v-8H471v8M471 58v-8H898v8" fill="none" style="stroke:var(--rev-edge)" stroke-width="1.2"/>
+            <text x="202" y="40" text-anchor="middle" class="mu" font-size="12" data-i18n="tl.b1">+5 min · 1</text>
+            <text x="363" y="40" text-anchor="middle" class="mu" font-size="12" data-i18n="tl.b2">+10 min · 2</text>
+            <text x="684" y="40" text-anchor="middle" class="mu" font-size="12" data-i18n="tl.b3">+20 min · 4 intervals</text>
+            <!-- axis -->
+            <path d="M40 130.5H900" style="stroke:var(--rev-edge)" stroke-width="1.5"/>
+            <path d="M900 130.5H960" style="stroke:var(--rev-bad)" stroke-width="1.5" stroke-dasharray="3 4"/>
+            <!-- events -->
+            <circle cx="40" cy="130.5" r="7" class="sg"/>
+            <circle cx="148" cy="130.5" r="7" class="wn"/>
+            <circle cx="256" cy="130.5" r="7" class="wn"/>
+            <circle cx="471" cy="130.5" r="7" class="wn"/>
+            <circle cx="898" cy="130.5" r="7" class="wn"/>
+            <rect x="905" y="123.5" width="14" height="14" class="bd"/>
+            <text x="40" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.charged">Charged</text>
+            <text x="40" y="88" class="mu" font-size="11">1 USDC</text>
+            <text x="148" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd1">Past due 1</text>
+            <text x="148" y="88" class="mu" font-size="11">InsufficientBalance</text>
+            <text x="256" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd2">Past due 2</text>
+            <text x="471" y="104" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd3">Past due 3</text>
+            <text x="890" y="104" text-anchor="end" class="fg" font-size="13" font-weight="700" data-i18n="tl.pd4">Past due 4</text>
+            <text x="890" y="88" text-anchor="end" class="mu" font-size="11" data-i18n="tl.noretry">no further retry</text>
+            <text x="920" y="104" class="bd" font-size="13" font-weight="700" data-i18n="tl.canceled">Canceled</text>
+            <text x="40" y="158" class="mu" font-size="12">20:31:49</text>
+            <text x="148" y="158" class="mu" font-size="12">20:36:54</text>
+            <text x="256" y="158" class="mu" font-size="12">20:41:59</text>
+            <text x="471" y="158" class="mu" font-size="12">20:52:04</text>
+            <text x="890" y="158" text-anchor="end" class="mu" font-size="12">21:12:09</text>
+            <text x="920" y="158" class="mu" font-size="12">21:12:14</text>
+            <!-- entitlement band -->
+            <rect x="40" y="190" width="106" height="6" class="sg"/>
+            <rect x="146" y="190" width="107" height="6" class="wn"/>
+            <path d="M253 193H900" style="stroke:var(--rev-edge)" stroke-width="2" stroke-dasharray="2 4"/>
+            <rect x="900" y="190" width="60" height="6" class="bd"/>
+            <text x="40" y="220" class="mu" font-size="11" data-i18n="tl.paid">paid period</text>
+            <text x="146" y="220" class="mu" font-size="11" data-i18n="tl.grace">grace, entitled</text>
+            <text x="300" y="220" class="mu" font-size="11" data-i18n="tl.pastdue">past due, not entitled</text>
+            <text x="900" y="220" class="mu" font-size="11" data-i18n="tl.canc">canceled</text>
+          </svg>
+        </div>
+
+        <div class="events" aria-label="Evidence run events" data-i18n-attr="aria-label:a.events">
+          <div class="ev"><time>20:31:49</time><span><i class="dot d-sg" aria-hidden="true"></i><span data-i18n="ev1">Charged 1 USDC, signed by a fee-only account (neither merchant nor subscriber)</span></span><a href="https://stellar.expert/explorer/testnet/tx/2b0e198a55bd5b06d87f5dc1b6fcd2fc7fd9836af9a84cf2fd90a1e67c27beea">2b0e19…27beea ↗</a></div>
+          <div class="ev"><time>20:36:54</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev2">Past due 1 · InsufficientBalance · retry at 20:41:54</span></span><a href="https://stellar.expert/explorer/testnet/tx/aeb945949e1d173b018a81bf3db47cb174726c90786fc83832fa6843ad53f41a">aeb945…53f41a ↗</a></div>
+          <div class="ev"><time>20:41:59</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev3">Past due 2 · retry in 10 min</span></span><a href="https://stellar.expert/explorer/testnet/tx/4cd56089f85d40106646c0250f68a077fe3995346c9b00106c16bef98506af94">4cd560…06af94 ↗</a></div>
+          <div class="ev"><time>20:52:04</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev4">Past due 3 · retry in 20 min</span></span><a href="https://stellar.expert/explorer/testnet/tx/aee3d1ebb070290e425878b47df62dea92bd7cf893cc93cebc4f1fabb0dbab41">aee3d1…dbab41 ↗</a></div>
+          <div class="ev"><time>21:12:09</time><span><i class="dot d-wn" aria-hidden="true"></i><span data-i18n="ev5">Past due 4 · no further retry</span></span><a href="https://stellar.expert/explorer/testnet/tx/d1d0450798e427b3b9a5719343b2901706a143999aa5e528f6a11ff1fab2686e">d1d045…b2686e ↗</a></div>
+          <div class="ev"><time>21:12:14</time><span><i class="dot d-bd" aria-hidden="true"></i><span data-i18n="ev6">Canceled (sweep)</span></span><a href="https://stellar.expert/explorer/testnet/tx/10d015dcc8ae119a6007627298a695e60cf2238cd347171274e79204368f11c5">10d015…8f11c5 ↗</a></div>
+        </div>
+
+        <div class="reasons">
+          <ul>
+            <li><span data-i18n="rs1">AllowanceUnavailable (allowance revoked)</span><a href="https://stellar.expert/explorer/testnet/tx/ecd894ecee373667d34f62ce3e5edb2cac59acac56206f3ce9cb4cfa9a166bc3">ecd894…166bc3 ↗</a></li>
+            <li><span data-i18n="rs2">TransferFailed (token refused, caught and stored)</span><a href="https://stellar.expert/explorer/testnet/tx/f79caeea74857e5f846ee683abd4ef83e84f475c6d3a0d1b2b1561a02c474038">f79cae…474038 ↗</a></li>
+            <li><span data-i18n="rs3">BySubscriber (subscriber-signed <code>cancel(4)</code>)</span><a href="https://stellar.expert/explorer/testnet/tx/30fbeaa8f012fe6466c51cc36a0ba40cbdbf4b9d2b33d19a547b2fdcf5961057">30fbea…961057 ↗</a></li>
+          </ul>
+          <ul>
+            <li><span data-i18n="rs4">Refused early, <code>TooEarly</code> (#2)</span><a href="https://stellar.expert/explorer/testnet/tx/366d21cb59da59ee5044b54eda9611e9dfa97cc90a2bef8f25bf8002fa921d41">366d21…921d41 ↗</a></li>
+            <li><span data-i18n="rs5">Refused after cancel, <code>AlreadyCanceled</code> (#3)</span><a href="https://stellar.expert/explorer/testnet/tx/a35414cb064296175bfd7681218e2c79d6eca7aab619d014a98ee142b54035f8">a35414…4035f8 ↗</a></li>
+            <li><span data-i18n="rs6">Contract (evidence instance)</span><a href="https://stellar.expert/explorer/testnet/contract/CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB">CDDF52QP…26PFB ↗</a></li>
+          </ul>
+        </div>
+        <p class="hint" data-i18n="dun.hint">On stellar.expert, expand the operation to see the event. A void value shows as <code>()</code>; a failed transaction shows "Execution error N". These are testnet values; a monthly plan sets its own, for example retries after 1, 3 and 7 days and 3 days of grace.</p>
+        <p class="limit" data-i18n="dun.limit">The contract never runs on its own: someone has to call <code>charge(id)</code> when it is due. In the evidence run, a script did. A live merchant needs their own scheduler.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="sitefoot">
+  <div class="wrap">
+    <p data-i18n="ft.line"><b>Stellar testnet</b> <span>· no real money · MIT</span></p>
+  </div>
+</footer>
+</body>
+</html>

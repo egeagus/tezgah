@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="t.proof">Proof · Tezgah</title>
+<meta name="description" content="Check it yourself: three automated checks that Tezgah never holds a key, the two testnet transactions they confirmed, every proof link, and the honest limits.">
+<meta name="theme-color" content="#F2F3F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1317" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/SchibstedGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/MartianMono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="logo" viewBox="0 0 100 100"><path d="M24 12H76V84L67.3 77 58.7 84 50 77 41.3 84 32.7 77 24 84Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M37 34H63M37 52H55" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+    <symbol id="m-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  </defs>
+</svg>
+<div class="live" aria-live="polite" id="live"></div>
+
+<header class="navpill" aria-label="Site" data-i18n-attr="aria-label:a.site">
+  <a class="lockup" href="./"><span class="tile"><svg aria-hidden="true"><use href="#logo"/></svg></span>Tezgah</a>
+  <nav class="links" aria-label="Pages" data-i18n-attr="aria-label:a.pages">
+    <a href="counter.html" data-i18n="nav.counter">Counter</a>
+    <a href="subscriptions.html" data-i18n="nav.subs">Subscriptions</a>
+    <a href="proof.html" aria-current="page" data-i18n="nav.proof">Proof</a>
+  </nav>
+  <button class="langbtn" id="lang" type="button" lang="tr" aria-label="Türkçe" hidden>TR</button>
+  <a class="btn btn-p btn-sm" href="https://tezgah-six.vercel.app" data-i18n="cta.demo">Open the demo</a>
+</header>
+
+<main id="top">
+  <!-- proof -->
+  <section class="band" id="proof" aria-labelledby="proof-h" style="border-top:0">
+    <div class="wrap ledger">
+      <div class="margin"><span class="eb" data-i18n="pr.eb">01 · NO KEY, NO SERVER</span><span class="ln" data-i18n="pr.ln">check it yourself</span></div>
+      <div class="entry">
+        <h1 class="h2" id="proof-h" data-i18n="pr.h">It never holds a key. <span class="acc">Three checks say so.</span></h1>
+        <p class="lede" data-i18n="pr.lede">The customer signs in their own wallet. A subscription charge is signed by a fee-only account that is neither the merchant nor the subscriber. Three automated checks run on every build and fail it on any violation. Each one reports what it scanned and refuses to pass on nothing.</p>
+
+        <div class="slips">
+          <div class="slipw"><div class="slip">
+            <p class="hd">no-server-side-signing</p>
+            <div class="dash"></div>
+            <dl>
+              <div><dt data-i18n="sp.scans">SCANS</dt><dd data-i18n="sp1.scans"><code>packages/</code>, the code that gets published</dd></div>
+              <div><dt data-i18n="sp.looks">LOOKS FOR</dt><dd data-i18n="sp1.looks">any signing call or secret key</dd></div>
+              <div><dt data-i18n="sp.scanned">SCANNED</dt><dd data-i18n="sp1.scanned">62 files, 39 of them source</dd></div>
+            </dl>
+            <div class="dash"></div>
+            <p class="pass"><svg class="ic" aria-hidden="true"><use href="#m-check"/></svg>PASS</p>
+          </div></div>
+          <div class="slipw"><div class="slip">
+            <p class="hd">no-custody</p>
+            <div class="dash"></div>
+            <dl>
+              <div><dt data-i18n="sp.scans">SCANS</dt><dd data-i18n="sp2.scans">real testnet transactions</dd></div>
+              <div><dt data-i18n="sp.looks">LOOKS FOR</dt><dd data-i18n="sp2.looks">one signature, the customer's; the contract's USDC balance unchanged by a charge</dd></div>
+              <div><dt data-i18n="sp.confirmed">CONFIRMED</dt><dd data-i18n="sp2.confirmed">2 transactions on Horizon</dd></div>
+            </dl>
+            <div class="dash"></div>
+            <p class="pass"><svg class="ic" aria-hidden="true"><use href="#m-check"/></svg>PASS</p>
+          </div></div>
+          <div class="slipw"><div class="slip">
+            <p class="hd">no-signing-in-published-artifact</p>
+            <div class="dash"></div>
+            <dl>
+              <div><dt data-i18n="sp.scans">SCANS</dt><dd data-i18n="sp3.scans">each npm package exactly as it would be published</dd></div>
+              <div><dt data-i18n="sp.files">FILES</dt><dd>core 21 · pos 13 · subscription 7</dd></div>
+            </dl>
+            <div class="dash"></div>
+            <p class="pass"><svg class="ic" aria-hidden="true"><use href="#m-check"/></svg>PASS</p>
+          </div></div>
+        </div>
+        <p class="fn" data-i18n="pr.fn">All three passed on the same run, at commit <span class="mono">0665bec</span>. CI run: <a class="mono" href="https://github.com/egeagus/tezgah/actions/runs/47923579775">actions/runs/47923579775</a> (needs a GitHub sign&#8209;in).</p>
+
+        <div class="txs">
+          <p class="eb" style="padding-bottom:10px" data-i18n="tx.eb">THE TWO TRANSACTIONS NO-CUSTODY CONFIRMED</p>
+          <div class="hashline">
+            <p class="what" data-i18n="tx1">Counter payment, 0.1 USDC to the merchant's muxed address. One signature, the customer's.</p>
+            <p class="h"><a href="https://stellar.expert/explorer/testnet/tx/491d62c52d5f6ed3d1b21f58018d96b9428c8ff27c97e76c91f606146b62ddd7">491d62…62ddd7 ↗</a></p>
+            <button class="btn btn-s btn-sm" type="button" data-copy="491d62c52d5f6ed3d1b21f58018d96b9428c8ff27c97e76c91f606146b62ddd7"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="tx.copy">Copy hash</span></button>
+          </div>
+          <div class="hashline">
+            <p class="what" data-i18n="tx2">Subscription charge, 1 USDC subscriber to merchant. The contract's balance unchanged, signed by a fee-only account.</p>
+            <p class="h"><a href="https://stellar.expert/explorer/testnet/tx/0ac10e09b3af17b28125ca46d29ee37ad717f241dde4eec7a2d1b4297da9f6af">0ac10e…a9f6af ↗</a></p>
+            <button class="btn btn-s btn-sm" type="button" data-copy="0ac10e09b3af17b28125ca46d29ee37ad717f241dde4eec7a2d1b4297da9f6af"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="tx.copy">Copy hash</span></button>
+          </div>
+        </div>
+
+        <div class="plinks" aria-label="Proof links" data-i18n-attr="aria-label:a.links">
+          <div class="lrow"><span class="eb" data-i18n="pl.demo">LIVE DEMO</span><a href="https://tezgah-six.vercel.app">tezgah-six.vercel.app ↗</a><span class="nt" data-i18n="pl.demo.n">Opens on the keypad. Type 1, tap Create QR. Nothing is paid.</span></div>
+          <div class="lrow"><span class="eb" data-i18n="pl.src">SOURCE</span><a href="https://github.com/egeagus/tezgah">github.com/egeagus/tezgah ↗</a><span class="nt" data-i18n="pl.src.n">MIT. Private while it is built; opens at release.</span></div>
+          <div class="lrow"><span class="eb" data-i18n="pl.ev">EVIDENCE</span><a href="https://github.com/egeagus/tezgah/blob/main/EVIDENCE.md">EVIDENCE.md ↗</a><span class="nt" data-i18n="pl.ev.n">Every item marked done, or not done with the reason.</span></div>
+          <div class="lrow"><span class="eb" data-i18n="pl.con">CONTRACT</span><a href="https://stellar.expert/explorer/testnet/contract/CDDF52QPDX6GE6WJC62ONWRBEYD7BHIZUWYFEHGUEBZLR3YVNXS26PFB">CDDF52QP…26PFB ↗</a><span class="nt" data-i18n="pl.con.n">The evidence instance, on testnet.</span></div>
+          <div class="lrow"><span class="eb" data-i18n="pl.mer">TEST MERCHANT</span><a href="https://stellar.expert/explorer/testnet/account/GBQFXMGIQ4VIC62LFFNNG5TFXFEEHRNJL6BNGLQS42TPX5M6SVG6X3YX">GBQF…X3YX ↗</a><span class="nt" data-i18n="pl.mer.n">The demo's default merchant.</span></div>
+          <div class="lrow"><span class="eb">NPM</span><span class="v c-slate" data-i18n="pl.npm">not published yet</span><span class="nt" data-i18n="pl.npm.n">The packages publish at release.</span></div>
+        </div>
+
+        <details class="limits" open>
+          <summary><span data-i18n="lim.h">Honest limits</span><span class="eb"><span class="sw-open" data-i18n="lim.hide">HIDE</span><span class="sw-closed" data-i18n="lim.show">SHOW 7</span></span></summary>
+          <ul>
+            <li data-i18n="lim1"><b>Testnet only.</b> No real money moves anywhere on this site or in the demo.</li>
+            <li data-i18n="lim2"><b>No users.</b> This is open-source reference code, not a product in use.</li>
+            <li data-i18n="lim3"><b>No third-party audit</b> of the library or the contract.</li>
+            <li data-i18n="lim4"><b>Horizon is "nearing end-of-life"</b>, per SDF, so the Horizon URL is configurable.</li>
+            <li data-i18n="lim5"><b>The wallet SDK</b> reaches end of maintenance on 2027-01-01. It is pinned.</li>
+            <li data-i18n="lim6"><b>Nobody calls <code>charge(id)</code> on a schedule</b> except the evidence script.</li>
+            <li data-i18n="lim7"><b>The demo's built JavaScript bundles stellar-sdk</b>, which contains signing code the app never calls. That is why the built bundle is never published; the npm package is the source, and CI scans exactly that.</li>
+          </ul>
+        </details>
+
+        <div class="fine">
+          <p data-i18n="ft.users">Tezgah has no users. This is open-source reference code on Stellar testnet, not a product in use.</p>
+          <p data-i18n="ft.law">From the Stellar Türkiye chapter. Jurisdiction-neutral: whether a merchant may accept USDC is that merchant's own legal question. Türkiye has barred crypto assets in payments since 30 April 2021, so merchants in Türkiye are not its users.</p>
+          <p data-i18n="ft.name">Tezgah is Turkish for a shop counter.</p>
+          <p><a href="fonts/OFL-SchibstedGrotesk.txt">Schibsted Grotesk</a> · <a href="fonts/OFL-MartianMono.txt">Martian Mono</a> <span data-i18n="ft.fonts">· SIL Open Font License 1.1</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="sitefoot">
+  <div class="wrap">
+    <p data-i18n="ft.line"><b>Stellar testnet</b> <span>· no real money · MIT</span></p>
+  </div>
+</footer>
+</body>
+</html>
